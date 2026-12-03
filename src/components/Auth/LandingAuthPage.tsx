@@ -6,8 +6,8 @@
 import React, { useState } from 'react';
 import { usePortal } from '../../context/PortalContext';
 import ecoLogoImg from '../../assets/images/ecocritical_logo_1794300369798.jpg';
-import thaiStudentsPm25HeroImg from '../../assets/images/thai_students_pm25_hero_1794307880360.jpg';
-import thaiStudentsBikeImg from '../../assets/images/thai_students_clean_air_bike_1794307914087.jpg';
+import animeStudentsHeroImg from '../../assets/images/anime_thai_students_hero_1796202752634.jpg';
+import animeStudentsStudyImg from '../../assets/images/anime_thai_students_study_1796202755756.jpg';
 import {
   GraduationCap,
   Shield,
@@ -107,101 +107,102 @@ export const LandingAuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50/50 to-sky-100/60 text-slate-800 flex flex-col font-sans selection:bg-emerald-100 selection:text-emerald-900">
+    <div className="min-h-screen bg-[#f4f9f6] text-slate-900 flex flex-col font-sans selection:bg-emerald-100 selection:text-emerald-900">
       {/* Top Header Bar */}
-      <header className="w-full bg-white/90 backdrop-blur-md border-b border-emerald-100/80 px-4 sm:px-8 py-3 sticky top-0 z-20 shadow-2xs">
+      <header className="w-full bg-white/95 backdrop-blur-md px-4 sm:px-8 py-3.5 sticky top-0 z-20 shadow-[0_2px_20px_-6px_rgba(15,23,42,0.06)]">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
               src={ecoLogoImg}
               alt="Eco-critical Logo"
-              className="w-10 h-10 rounded-2xl object-cover shadow-2xs border border-emerald-200"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-sm"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-emerald-700 via-teal-700 to-sky-700 bg-clip-text text-transparent">
+                <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                   Eco-critical
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700">
                   ห้องเรียนภูมิศาสตร์ ม.ปลาย
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
+              <p className="text-xs text-slate-500 hidden sm:block">
                 ระบบการเรียนรู้ภูมิศาสตร์สิ่งแวดล้อมเพื่อการคิดวิพากษ์ & Eco bot สืบค้น
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>ระบบพร้อมใช้งาน (Online)</span>
-            </span>
+          <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50/80 px-3.5 py-1.5 rounded-xl">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>มาตรฐาน ส 5.1 & ส 5.2</span>
           </div>
         </div>
       </header>
 
       {/* Main Hero & Auth Split Layout */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-10 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
-        {/* Left Column: Visual Eco-Friendly Cartoon & Atmosphere Guide */}
-        <div className="w-full lg:w-1/2 space-y-6">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
+        {/* Left Column: Clean Title + Modern Anime Thai High School Students Banner */}
+        <div className="w-full lg:w-[54%] space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-xs border border-emerald-200 text-emerald-800 text-xs font-bold shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">
               <Sparkles className="w-4 h-4 text-emerald-600" />
-              <span>ยินดีต้อนรับสู่นวัตกรรมห้องเรียนภูมิศาสตร์สิ่งแวดล้อม</span>
+              <span>นวัตกรรมห้องเรียนภูมิศาสตร์สิ่งแวดล้อม ม.ปลาย</span>
             </div>
 
-            <div className="space-y-1">
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-                <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent">
+            <div className="space-y-1.5">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-slate-900">
+                <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
                   ECO-CRITICAL
                 </span>
               </h1>
-              <p className="text-xl sm:text-2xl font-extrabold text-slate-800">
+              <p className="text-lg sm:text-2xl font-extrabold text-slate-800">
                 ห้องเรียนภูมิศาสตร์สิ่งแวดล้อม & คุณภาพอากาศ
               </p>
             </div>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-              สำรวจวิกฤตฝุ่น PM2.5, ปรากฏการณ์ผกผันอุณหภูมิ, ภูมิศาสตร์กายภาพ และความยุติธรรมทางสิ่งแวดล้อม ผ่านการเรียนรู้เชิงรุก และเพื่อนร่วมคิด Eco bot
+              สำรวจวิกฤตฝุ่น PM2.5, ปรากฏการณ์ผกผันอุณหภูมิ, กรณีศึกษาทั่วโลก และความยุติธรรมทางสิ่งแวดล้อม ผ่านการเรียนรู้เชิงรุกและเพื่อนร่วมคิด Eco bot
             </p>
           </div>
 
-          {/* Interactive Hero Cartoon Card with Thai High School Students */}
-          <div className="relative rounded-3xl overflow-hidden border border-emerald-200 shadow-md bg-white group">
-            <img
-              src={selectedRole === 'student' ? thaiStudentsPm25HeroImg : thaiStudentsBikeImg}
-              alt="นักเรียนมัธยมไทยร่วมใจรักษ์สิ่งแวดล้อมและคุณภาพอากาศ"
-              className="w-full h-56 sm:h-72 object-cover object-center transition-transform duration-500 group-hover:scale-102"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent flex flex-col justify-end p-5 text-white">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/90 backdrop-blur-xs text-[11px] font-bold w-fit mb-1 shadow-2xs">
-                <Wind className="w-3.5 h-3.5" />
-                <span>{selectedRole === 'student' ? 'นักเรียนมัธยมไทยร่วมใจสู้ฝุ่น PM2.5' : 'ระบบจัดการศูนย์การเรียนรู้'}</span>
+          {/* Clean Modern Anime Hero Illustration Card (Unobstructed Characters + Clean Caption Strip Below) */}
+          <div className="edtech-card rounded-3xl overflow-hidden group">
+            <div className="relative aspect-[16/10] bg-emerald-50 overflow-hidden">
+              <img
+                src={selectedRole === 'student' ? animeStudentsHeroImg : animeStudentsStudyImg}
+                alt="ภาพการ์ตูนอะนิเมะนักเรียนมัธยมไทยในห้องเรียนภูมิศาสตร์สิ่งแวดล้อม"
+                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-103"
+              />
+            </div>
+            <div className="px-6 py-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <Wind className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {selectedRole === 'student'
+                      ? 'เรียนรู้เรื่องอากาศสะอาด ร่วมพิทักษ์โลกกับเยาวชนไทย'
+                      : 'ศูนย์ควบคุมและบริหารจัดการห้องเรียนภูมิศาสตร์'}
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {selectedRole === 'student'
+                    ? 'บทเรียน ม.ปลาย · แบบทดสอบ · ใบงาน · กรณีศึกษา 9 แห่ง · Eco bot'
+                    : 'จัดการบทเรียน อนุมัติบัญชีนักเรียน และตรวจสอบผลการส่งงานทั้งหมด'}
+                </p>
               </div>
-              <h2 className="text-lg font-bold">
-                {selectedRole === 'student'
-                  ? 'สูดอากาศสะอาด ร่วมพิทักษ์โลกกับเยาวชนไทย'
-                  : 'ศูนย์ควบคุมและบริหารจัดการการเรียนรู้ภูมิศาสตร์'}
-              </h2>
-              <p className="text-xs text-slate-200 line-clamp-1">
-                {selectedRole === 'student'
-                  ? 'มัธยมศึกษาตอนปลาย • ภูมิศาสตร์กายภาพ • GIS & Hotspots • กิจกรรมคิดวิพากษ์'
-                  : 'จัดการบทเรียน คลังความรู้ AI ตั้งค่าระบบ และอนุมัติสิทธิ์นักเรียน'}
-              </p>
             </div>
           </div>
         </div>
 
         {/* Right Column: Authentication Card with Role Tab Selector */}
-        <div className="w-full lg:w-1/2 max-w-md">
-          <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-200/80 p-6 sm:p-8 shadow-xl shadow-emerald-950/5 space-y-6">
+        <div className="w-full lg:w-[46%] max-w-md">
+          <div className="edtech-card rounded-3xl p-6 sm:p-8 space-y-6">
             {/* 1. ROLE TAB SELECTOR (STUDENT vs ADMIN) */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-600 block">
-                เลือกบทบาทการเข้าใช้งานระบบ (Select Your Role):
+              <label className="text-xs font-bold text-slate-500 block">
+                เลือกบทบาทการเข้าใช้งานระบบ:
               </label>
-              <div className="grid grid-cols-2 p-1.5 bg-slate-100 rounded-3xl border border-slate-200/90 gap-1.5 shadow-inner">
+              <div className="grid grid-cols-2 p-1.5 bg-slate-100 rounded-2xl gap-1.5">
                 <button
                   type="button"
                   onClick={() => {

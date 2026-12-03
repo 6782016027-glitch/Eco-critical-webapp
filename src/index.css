@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f7faf8;
-    color: #1e293b;
+    background-color: #f4f9f6;
+    color: #0f172a;
     overflow-x: hidden;
   }
 }
 
-/* Custom modern pastel scrollbars */
+/* Soft Modern EdTech elevation system (replaces heavy nested borders) */
+.edtech-card {
+  background-color: #ffffff;
+  box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.03);
+}
+
+.edtech-card-hover {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.edtech-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px -8px rgba(5, 150, 105, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+}
+
+/* Tabular numbers for scores, timers, and progress percentages */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom modern emerald scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f8f5;
+  background: #eff7f3;
 }
 ::-webkit-scrollbar-thumb {
   background: #a7f3d0;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6ee7b7;
+  background: #34d399;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

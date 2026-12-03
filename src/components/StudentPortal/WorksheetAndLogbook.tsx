@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { CASE_STUDIES } from '../../data/caseStudies';
-import thaiStudentsPlantingImg from '../../assets/images/thai_students_planting_trees_1794307897081.jpg';
+import animeStudentsPlantingImg from '../../assets/images/anime_thai_students_planting_1796202754473.jpg';
 
 export interface LogbookEntry {
   id: string;
@@ -261,52 +261,57 @@ export const WorksheetAndLogbook: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
-      {/* Top Banner Header */}
-      <div className="p-6 bg-gradient-to-r from-emerald-100/70 via-teal-50 to-sky-100/70 rounded-3xl border border-emerald-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <img
-            src={thaiStudentsPlantingImg}
-            alt="นักเรียนมัธยมไทยร่วมใจรักษ์สิ่งแวดล้อมและบันทึกอนุทิน"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-300 shadow-2xs shrink-0"
-          />
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/80 border border-emerald-200 text-emerald-800 text-xs font-bold mb-1 shadow-2xs">
-              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
-              <span>การคิดเชิงวิพากษ์ ม.ปลาย (Critical Thinking & Reflection)</span>
+      {/* Top Modern EdTech Banner with Anime Illustration */}
+      <div className="edtech-card rounded-3xl overflow-hidden bg-gradient-to-br from-white via-emerald-50/40 to-teal-50/45">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <BookOpen className="w-4 h-4" />
+                <span>การคิดเชิงวิพากษ์ ม.ปลาย (Critical Thinking & Reflection)</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                ใบงาน & สมุดอนุทินสะท้อนคิดดิจิทัล
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                พื้นที่บันทึกการคิดวิพากษ์รายบุคคล วิเคราะห์กรณีศึกษามลพิษทางอากาศ และทำใบงานกิจกรรมภูมิศาสตร์สิ่งแวดล้อม
+              </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <span>ใบงาน & สมุดอนุทินสะท้อนคิดดิจิทัล</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5 max-w-2xl leading-relaxed">
-              พื้นที่บันทึกการคิดวิพากษ์รายบุคคล วิเคราะห์กรณีศึกษามลพิษทางอากาศ และทำใบงานกิจกรรมตามระเบียบวิธีวิจัยภูมิศาสตร์สิ่งแวดล้อม
-            </p>
-          </div>
-        </div>
 
-        {/* Tab Switcher */}
-        <div className="flex p-1 bg-white/90 border border-emerald-200 rounded-2xl shadow-2xs text-xs font-bold shrink-0">
-          <button
-            onClick={() => setActiveTab('logbook')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all ${
-              activeTab === 'logbook'
-                ? 'bg-emerald-700 text-white shadow-2xs'
-                : 'text-slate-600 hover:text-emerald-800'
-            }`}
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>สมุดอนุทินสะท้อนคิด ({logbooks.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('worksheets')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all ${
-              activeTab === 'worksheets'
-                ? 'bg-emerald-700 text-white shadow-2xs'
-                : 'text-slate-600 hover:text-emerald-800'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>ใบงานกิจกรรม (3 ใบงาน)</span>
-          </button>
+            {/* Tab Switcher */}
+            <div className="inline-flex p-1 bg-slate-100 rounded-2xl text-xs sm:text-sm font-bold w-fit">
+              <button
+                onClick={() => setActiveTab('logbook')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'logbook'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-emerald-800'
+                }`}
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>สมุดอนุทินสะท้อนคิด ({logbooks.length})</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('worksheets')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'worksheets'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-emerald-800'
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>ใบงานกิจกรรม (3 ใบงาน)</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 relative min-h-[180px] bg-emerald-50 overflow-hidden">
+            <img
+              src={animeStudentsPlantingImg}
+              alt="ภาพอะนิเมะนักเรียนมัธยมไทยร่วมกิจกรรมรักษ์สิ่งแวดล้อมและบันทึกอนุทิน"
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
         </div>
       </div>
 
@@ -316,7 +321,7 @@ export const WorksheetAndLogbook: React.FC = () => {
       {activeTab === 'logbook' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Form to Write / Edit Entry (7 cols) */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-7 rounded-3xl border border-slate-200/90 shadow-xs space-y-5">
+          <div className="lg:col-span-7 edtech-card p-6 sm:p-7 rounded-3xl space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-emerald-600" />
@@ -483,17 +488,17 @@ export const WorksheetAndLogbook: React.FC = () => {
                 {logbooks.map((entry) => (
                   <div
                     key={entry.id}
-                    className="p-5 rounded-3xl bg-white border border-slate-200/90 hover:border-emerald-200 shadow-2xs space-y-3.5 transition-all"
+                    className="edtech-card p-5 rounded-3xl space-y-3.5 transition-all"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700">
                           {entry.entryDate}
                         </span>
                         <h4 className="font-bold text-sm text-slate-900 leading-snug">
                           {entry.caseStudyTitle}
                         </h4>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-xs text-slate-400">
                           บันทึกโดย: <strong className="text-slate-600">{entry.studentName}</strong>
                         </div>
                       </div>
@@ -501,33 +506,33 @@ export const WorksheetAndLogbook: React.FC = () => {
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => handleEditEntry(entry)}
-                          className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
                           title="แก้ไข"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
+                          <Edit3 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteEntry(entry.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                           title="ลบ"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
                     {/* Excerpt of Reflection */}
                     <div className="space-y-2 text-xs text-slate-700">
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-slate-50 space-y-1">
                         <span className="text-[11px] font-bold text-emerald-800 block">
-                          💭 การวิพากษ์เชิงโครงสร้าง:
+                          การวิพากษ์เชิงโครงสร้าง:
                         </span>
                         <p className="line-clamp-2 leading-relaxed">{entry.structuralCritique}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-emerald-50/55 space-y-1">
                         <span className="text-[11px] font-bold text-emerald-900 block">
-                          💡 ข้อเสนอแนะเชิงนโยบาย:
+                          ข้อเสนอแนะเชิงนโยบาย:
                         </span>
                         <p className="line-clamp-2 leading-relaxed">{entry.policyAlternatives}</p>
                       </div>
@@ -535,12 +540,12 @@ export const WorksheetAndLogbook: React.FC = () => {
 
                     {/* AI Pedagogical Feedback Box */}
                     {entry.aiFeedback && (
-                      <div className="p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200 text-xs text-teal-950 space-y-1">
+                      <div className="p-3.5 rounded-2xl bg-teal-50/70 text-xs text-teal-950 space-y-1">
                         <div className="font-bold flex items-center gap-1.5 text-teal-800 text-[11px]">
                           <Bot className="w-3.5 h-3.5" />
-                          <span>ข้อเสนอแนะส่งเสริมการคิดวิพากษ์ (Eco bot Coach):</span>
+                          <span>ข้อเสนอแนะจาก Eco bot Coach:</span>
                         </div>
-                        <p className="leading-relaxed text-[11px] text-slate-700">{entry.aiFeedback}</p>
+                        <p className="leading-relaxed text-xs text-slate-700">{entry.aiFeedback}</p>
                       </div>
                     )}
                   </div>
@@ -557,38 +562,48 @@ export const WorksheetAndLogbook: React.FC = () => {
       {activeTab === 'worksheets' && (
         <div className="space-y-6">
           {/* Worksheet Selector Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {WORKSHEET_TEMPLATES.map((ws) => (
               <button
                 key={ws.id}
                 onClick={() => setSelectedWsId(ws.id)}
-                className={`p-4 rounded-2xl border text-left transition-all flex items-start gap-3 ${
+                className={`p-4 rounded-2xl text-left transition-all flex items-start gap-3 cursor-pointer ${
                   selectedWsId === ws.id
-                    ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-400/30 shadow-xs'
-                    : 'bg-white border-slate-200 hover:border-emerald-200'
+                    ? 'bg-emerald-600 text-white shadow-[0_10px_22px_-6px_rgba(5,150,105,0.4)]'
+                    : 'edtech-card edtech-card-hover text-slate-900'
                 }`}
               >
                 <div
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
                     selectedWsId === ws.id
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-50 text-emerald-700'
                   }`}
                 >
                   {ws.number}
                 </div>
                 <div className="space-y-0.5 min-w-0">
-                  <h4 className="font-bold text-xs text-slate-900 truncate">
+                  <h4
+                    className={`font-bold text-xs sm:text-sm truncate ${
+                      selectedWsId === ws.id ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
                     {ws.title}
                   </h4>
-                  <p className="text-[11px] text-slate-500 line-clamp-1">{ws.subtitle}</p>
+                  <p
+                    className={`text-xs line-clamp-1 ${
+                      selectedWsId === ws.id ? 'text-emerald-100' : 'text-slate-500'
+                    }`}
+                  >
+                    {ws.subtitle}
+                  </p>
                 </div>
               </button>
             ))}
           </div>
 
           {/* Active Worksheet Paper View */}
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="edtech-card p-6 sm:p-8 rounded-3xl space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">

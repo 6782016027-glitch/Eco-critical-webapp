@@ -19,7 +19,7 @@ import {
   FileText,
   Compass,
 } from 'lucide-react';
-import thaiStudentsBikeImg from '../../assets/images/thai_students_clean_air_bike_1794307914087.jpg';
+import animeStudentsAirLabImg from '../../assets/images/anime_thai_students_airlab_1796202756909.jpg';
 
 export interface DiscussionAgendaItem {
   time: string;
@@ -127,44 +127,51 @@ export const LiveDiscussionSchedule: React.FC<LiveDiscussionScheduleProps> = ({
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
       {/* ======================================================== */}
-      {/* TOP HEADER: Clean Eco Banner with Thai Student Graphic   */}
+      {/* TOP HEADER: Modern EdTech 2-Column Anime Banner          */}
       {/* ======================================================== */}
-      <div className="p-6 sm:p-7 bg-white rounded-3xl border border-emerald-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-        <div className="flex items-start sm:items-center gap-4">
-          <img
-            src={thaiStudentsBikeImg}
-            alt="นักเรียนมัธยมไทยร่วมกิจกรรมสิ่งแวดล้อม"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-300 shadow-xs shrink-0"
-          />
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-              <Compass className="w-3.5 h-3.5 text-emerald-700" />
-              <span>สาระภูมิศาสตร์ ม.ปลาย • มาตรฐาน ส 5.1 & ส 5.2</span>
+      <div className="edtech-card rounded-3xl overflow-hidden bg-gradient-to-br from-white via-emerald-50/40 to-teal-50/45">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <Compass className="w-4 h-4" />
+                <span>สาระภูมิศาสตร์ ม.ปลาย · มาตรฐาน ส 5.1 & ส 5.2</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                ปฏิทินและตารางนัดหมายการอภิปรายสด
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                กำหนดการเสวนาแลกเปลี่ยนความคิดเห็นด้านมลพิษทางอากาศ ภูมิศาสตร์กายภาพ และนโยบายสิ่งแวดล้อมร่วมกับครูและเพื่อนร่วมชั้น
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              ปฏิทินและตารางนัดหมายการอภิปรายสด
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              กำหนดการเสวนาแลกเปลี่ยนความคิดเห็นด้านมลพิษทางอากาศ ภูมิศาสตร์กายภาพ และนโยบายสิ่งแวดล้อม
-            </p>
+
+            {onOpenEtiquetteModal && (
+              <div>
+                <button
+                  onClick={onOpenEtiquetteModal}
+                  className="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>อ่านกฎกติกาและแนวปฏิบัติการอภิปราย</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-4 relative min-h-[180px] bg-emerald-50 overflow-hidden">
+            <img
+              src={animeStudentsAirLabImg}
+              alt="ภาพอะนิเมะนักเรียนมัธยมไทยร่วมกิจกรรมอภิปรายสิ่งแวดล้อม"
+              className="w-full h-full object-cover object-center"
+            />
           </div>
         </div>
-
-        {onOpenEtiquetteModal && (
-          <button
-            onClick={onOpenEtiquetteModal}
-            className="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs shadow-2xs transition-all flex items-center gap-2 shrink-0 cursor-pointer hover:scale-102"
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>แนวปฏิบัติการอภิปราย</span>
-          </button>
-        )}
       </div>
 
       {/* ======================================================== */}
       {/* ส่วนที่ 1: ปฏิทิน (CALENDAR)                               */}
       {/* ======================================================== */}
-      <section className="bg-white rounded-3xl border border-emerald-200/80 p-6 sm:p-7 shadow-xs space-y-5">
+      <section className="edtech-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
@@ -263,7 +270,7 @@ export const LiveDiscussionSchedule: React.FC<LiveDiscussionScheduleProps> = ({
       {/* ======================================================== */}
       {/* ส่วนที่ 2: ตารางวันเวลานัดหมาย (SCHEDULE TABLE / AGENDA)   */}
       {/* ======================================================== */}
-      <section className="bg-white rounded-3xl border border-emerald-200/80 p-6 sm:p-7 shadow-xs space-y-5">
+      <section className="edtech-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
           <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center font-bold">
             <Clock className="w-5 h-5 text-sky-700" />
@@ -363,7 +370,7 @@ export const LiveDiscussionSchedule: React.FC<LiveDiscussionScheduleProps> = ({
       {/* ======================================================== */}
       {/* ส่วนที่ 3: หัวข้อการอภิปราย (DISCUSSION TOPICS)           */}
       {/* ======================================================== */}
-      <section className="bg-white rounded-3xl border border-emerald-200/80 p-6 sm:p-7 shadow-xs space-y-5">
+      <section className="edtech-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
           <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
             <BookOpen className="w-5 h-5 text-teal-700" />

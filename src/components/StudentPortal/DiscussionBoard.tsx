@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import { usePortal } from '../../context/PortalContext';
 import { ForumTopic } from '../../types/portal';
-import thaiStudentsBikeImg from '../../assets/images/thai_students_clean_air_bike_1794307914087.jpg';
+import animeStudentsStudyImg from '../../assets/images/anime_thai_students_study_1796202755756.jpg';
 import {
   MessageSquare,
   Plus,
@@ -101,32 +101,42 @@ export const DiscussionBoard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Action */}
-      <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <img
-            src={thaiStudentsBikeImg}
-            alt="นักเรียนมัธยมไทยร่วมอภิปรายแลกเปลี่ยนความรู้"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-200 shadow-2xs shrink-0"
-          />
-          <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <MessageSquare className="w-6 h-6 text-emerald-600" />
-              <span>เว็บบอร์ดแลกเปลี่ยนเรียนรู้ (Environmental Geography Forum)</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              พื้นที่อภิปราย ถกเถียงเชิงวิพากษ์ และถาม-ตอบระหว่างนักเรียน Teacher (ครู) และผู้ช่วยวิจัย
-            </p>
+      {/* Top Modern EdTech Banner with Anime Illustration */}
+      <div className="edtech-card rounded-3xl overflow-hidden bg-gradient-to-br from-white via-emerald-50/40 to-teal-50/45">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <MessageSquare className="w-4 h-4" />
+                <span>ชุมชนนักคิดวิพากษ์ (Environmental Geography Forum)</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                เว็บบอร์ดแลกเปลี่ยนเรียนรู้ ม.ปลาย
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
+                พื้นที่อภิปราย ถกเถียงเชิงวิพากษ์ และถาม-ตอบระหว่างนักเรียนและครูผู้สอน
+              </p>
+            </div>
+
+            <div>
+              <button
+                onClick={() => setShowNewTopicModal(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-[0_8px_18px_-6px_rgba(5,150,105,0.45)] transition-all cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>ตั้งกระทู้ชวนคุยใหม่</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 relative min-h-[180px] bg-emerald-50 overflow-hidden">
+            <img
+              src={animeStudentsStudyImg}
+              alt="ภาพอะนิเมะนักเรียนมัธยมไทยร่วมอภิปรายแลกเปลี่ยนความรู้"
+              className="w-full h-full object-cover object-center"
+            />
           </div>
         </div>
-
-        <button
-          onClick={() => setShowNewTopicModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>ตั้งกระทู้ชวนคุยใหม่</span>
-        </button>
       </div>
 
       {/* Main Forum View: Master / Detail */}
@@ -134,7 +144,7 @@ export const DiscussionBoard: React.FC = () => {
         {/* Left: Topics List (5 cols or full) */}
         <div className={`space-y-4 ${currentActiveTopic ? 'lg:col-span-5' : 'lg:col-span-12'}`}>
           {/* Search & Category Filter */}
-          <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-2xs space-y-3 text-xs">
+          <div className="edtech-card p-4 rounded-2xl space-y-3 text-xs sm:text-sm">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -228,7 +238,7 @@ export const DiscussionBoard: React.FC = () => {
 
         {/* Right: Topic Detailed View & Replies (7 cols) */}
         {currentActiveTopic && (
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-7 edtech-card rounded-3xl p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-6">
               {/* Header */}
               <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">

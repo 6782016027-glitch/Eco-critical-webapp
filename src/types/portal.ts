@@ -36,6 +36,32 @@ export interface QuizResult {
   answers: number[];
 }
 
+export interface LessonVideo {
+  title: string;
+  channel: string;
+  duration: string;
+  youtubeId: string;
+  description: string;
+  keyTakeaways: string[];
+}
+
+export interface LessonIllustration {
+  id: string;
+  imageUrl: string;
+  title: string;
+  caption: string;
+  tag: string;
+}
+
+export interface LessonAcademicResource {
+  id: string;
+  title: string;
+  organization: string;
+  type: string;
+  description: string;
+  url: string;
+}
+
 export interface Lesson {
   id: string;
   title: string;
@@ -50,6 +76,9 @@ export interface Lesson {
   updatedAt: string;
   isPublished: boolean;
   quizzes: QuizQuestion[];
+  video?: LessonVideo;
+  illustrations?: LessonIllustration[];
+  academicResources?: LessonAcademicResource[];
 }
 
 export interface KnowledgePage {

@@ -131,10 +131,22 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (hasOldScience) {
       return INITIAL_LESSONS;
     }
-    return rawLessons.map((l) => ({
-      ...l,
-      author: l.author.includes('สมชาย') ? 'Teacher (ครูภูมิศาสตร์)' : l.author,
-    }));
+    return rawLessons.map((l) => {
+      const seedMatch = INITIAL_LESSONS.find((seed) => seed.id === l.id);
+      return {
+        ...l,
+        author: l.author.includes('สมชาย') ? 'Teacher (ครูภูมิศาสตร์)' : l.author,
+        video: l.video || seedMatch?.video,
+        illustrations:
+          l.illustrations && l.illustrations.length > 0
+            ? l.illustrations
+            : seedMatch?.illustrations,
+        academicResources:
+          l.academicResources && l.academicResources.length > 0
+            ? l.academicResources
+            : seedMatch?.academicResources,
+      };
+    });
   };
 
   const sanitizeKnowledgeDocs = (rawDocs: KnowledgeDoc[]): KnowledgeDoc[] => {
