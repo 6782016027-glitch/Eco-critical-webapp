@@ -4,14 +4,13 @@
  */
 
 import { GoogleGenAI } from '@google/genai';
-import { SYSTEM_INSTRUCTION_ECOBOT, generateSmartPedagogicalReply } from '../src/utils/ecoBotEngine';
+import { SYSTEM_INSTRUCTION_ECOBOT } from '../src/utils/ecoBotEngine';
 
 export const config = {
   maxDuration: 30,
 };
 
 export default async function handler(req: any, res: any) {
-  // Set CORS headers
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
@@ -31,67 +30,84 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { message, history, mode, caseStudyContext } = req.body || {};
+    const { message, history, mode, caseStudyContext, pageContext } = req.body || {};
 
     if (!message || typeof message !== 'string') {
-      res.status(400).json({ error: 'Message is required' });
+      res.status(400).json({ error: 'กรุณาระบุข้อความที่ต้องการสนทนา' });
       return;
     }
 
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-
-    // Fallback if no Gemini API key configured on Vercel
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      const reply = generateSmartPedagogicalReply(message, mode, caseStudyContext);
-      res.status(200).json({ reply });
+      res.status(503).json({
+        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบการตั้งค่า',
+      });
       return;
     }
 
     const ai = new GoogleGenAI({
-      apiKey: apiKey,
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
     });
 
     let contextualSystemPrompt = SYSTEM_INSTRUCTION_ECOBOT;
 
-    if (mode === 'socratic') {
-      contextualSystemPrompt += `\n\n[โหมดการคิดวิพากษ์ระดับลึก (Socratic Coach Mode)]: เน้นการตั้งคำถามเจาะลึก 3 ระดับ:
-1. สาเหตุที่แท้จริง (Root Causes vs Symptoms)
-2. ความเป็นธรรมทางสิ่งแวดล้อม (Environmental Justice)
-3. การประเมินทางเลือกเชิงนโยบาย (Evaluating Trade-offs)`;
+    if (pageContext && typeof pageContext === 'string') {
+      contextualSystemPrompt += `\n\n[บริบทหน้าที่ผู้เรียนกำลังเปิดอยู่]: ${pageContext}`;
+    }
+
+    if (mode === 'inquiry') {
+      contextualSystemPrompt += `\n\n[โหมดชวนคิดวิพากษ์เชิงลึก]: เน้นการตั้งคำถามปลายเปิด 3 ระดับโดยไม่เฉลยสำเร็จรูป:
+1. สาเหตุรากเหง้า vs อาการภายนอก
+2. มุมมองผู้มีส่วนได้ส่วนเสียและความเป็นธรรมทางสิ่งแวดล้อม
+3. การประเมินข้อดี-ข้อเสียของทางเลือกเชิงนโยบายในระยะยาว`;
     } else if (mode === 'case_study' && caseStudyContext) {
       contextualSystemPrompt += `\n\n[โหมดวิเคราะห์กรณีศึกษาเฉพาะ]: ผู้เรียนกำลังศึกษาเรื่อง: ${caseStudyContext.title} (${caseStudyContext.period}, ${caseStudyContext.location})
 ข้อมูลบริบท: ${caseStudyContext.summary}
 ปัจจัยภูมิศาสตร์: ${caseStudyContext.geography}
-ให้ตอบคำถามและวิพากษ์บทเรียนที่ได้รับ โดยเชื่อมโยงกับกรณีศึกษานี้และเปรียบเทียบกับปัญหาฝุ่นในปัจจุบัน`;
+ให้ชวนวิเคราะห์บทเรียนที่ได้รับ โดยเชื่อมโยงกับกรณีศึกษานี้และเปรียบเทียบกับปัญหาฝุ่นในปัจจุบัน`;
     } else if (mode === 'evaluate') {
-      contextualSystemPrompt += `\n\n[โหมดตรวจประเมินการคิดวิพากษ์]: ผู้เรียนได้ส่งสมมติฐานหรือข้อเสนอแนะในการแก้ปัญหามา ให้คุณให้คะแนนและข้อเสนอแนะ 3 มิติ:
-1. ความเข้าใจปัจจัยทางภูมิศาสตร์และวิทยาศาสตร์
-2. ความลึกซึ้งของการมองปัญหาเชิงโครงสร้าง (เศรษฐกิจ/สังคม/กฎหมาย)
-3. ความเป็นไปได้และความรอบด้านของข้อเสนอแนะเชิงนโยบาย
-ปิดท้ายด้วยคำแนะนำเพื่อพัฒนาความคิดวิพากษ์ให้คมคายยิ่งขึ้น`;
+      contextualSystemPrompt += `\n\n[โหมดตรวจประเมินการคิดวิพากษ์]: ให้ข้อเสนอแนะ 3 มิติ (ภูมิศาสตร์/วิทยาศาสตร์, โครงสร้างเศรษฐกิจ-สังคม, ความเป็นไปได้และข้อเสนอแนะเชิงนโยบาย)`;
     }
 
-    // Call Gemini API with timeout protection
-    const generatePromise = ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: message,
+    const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+    if (Array.isArray(history) && history.length > 0) {
+      for (const item of history.slice(-8)) {
+        const text = typeof item?.content === 'string' ? item.content : typeof item?.text === 'string' ? item.text : '';
+        if ((item?.role === 'user' || item?.role === 'model') && text.trim()) {
+          contents.push({
+            role: item.role,
+            parts: [{ text }],
+          });
+        }
+      }
+    }
+    contents.push({
+      role: 'user',
+      parts: [{ text: message }],
+    });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents,
       config: {
         systemInstruction: contextualSystemPrompt,
       },
     });
 
-    const timeoutPromise = new Promise<{ text?: string }>((_, reject) =>
-      setTimeout(() => reject(new Error('TIMEOUT')), 8000)
-    );
-
-    const response = (await Promise.race([generatePromise, timeoutPromise])) as any;
-    const reply = response.text || generateSmartPedagogicalReply(message, mode, caseStudyContext);
+    const reply = response.text?.trim();
+    if (!reply) {
+      res.status(502).json({ error: 'ไม่ได้รับข้อความตอบกลับจาก Eco bot AI กรุณาลองใหม่อีกครั้ง' });
+      return;
+    }
 
     res.status(200).json({ reply });
   } catch (err: unknown) {
-    console.warn('Vercel serverless Gemini call fallback:', err);
-    const { message, mode, caseStudyContext } = req.body || {};
-    const reply = generateSmartPedagogicalReply(message || '', mode || 'socratic', caseStudyContext);
-    res.status(200).json({ reply });
+    console.error('Serverless /api/chat error:', err);
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการเชื่อมต่อ Eco bot AI กรุณาลองใหม่อีกครั้ง' });
   }
 }

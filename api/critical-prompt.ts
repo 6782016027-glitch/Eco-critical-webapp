@@ -4,7 +4,7 @@
  */
 
 import { GoogleGenAI } from '@google/genai';
-import { SYSTEM_INSTRUCTION_ECOBOT, generateCriticalPrompts } from '../src/utils/ecoBotEngine';
+import { SYSTEM_INSTRUCTION_ECOBOT } from '../src/utils/ecoBotEngine';
 
 export const config = {
   maxDuration: 30,
@@ -31,30 +31,43 @@ export default async function handler(req: any, res: any) {
 
   try {
     const { topic } = req.body || {};
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      res.status(200).json({ questions: generateCriticalPrompts(topic) });
+      res.status(503).json({
+        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบการตั้งค่า',
+      });
       return;
     }
 
     const ai = new GoogleGenAI({
-      apiKey: apiKey,
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
     });
 
-    const prompt = `ในฐานะครูผู้สอนวิชาภูมิศาสตร์สิ่งแวดล้อม ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
+    const prompt = `ในฐานะผู้ช่วยการเรียนรู้วิชาภูมิศาสตร์สิ่งแวดล้อม ม.ปลาย ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
       },
     });
 
-    res.status(200).json({ questions: response.text || generateCriticalPrompts(topic) });
+    const questions = response.text?.trim();
+    if (!questions) {
+      res.status(502).json({ error: 'ไม่สามารถสร้างชุดคำถามได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' });
+      return;
+    }
+
+    res.status(200).json({ questions });
   } catch (err: unknown) {
-    const { topic } = req.body || {};
-    res.status(200).json({ questions: generateCriticalPrompts(topic) });
+    console.error('Serverless /api/critical-prompt error:', err);
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการสร้างชุดคำถามชวนคิด กรุณาลองใหม่อีกครั้ง' });
   }
 }

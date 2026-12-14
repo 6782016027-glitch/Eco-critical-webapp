@@ -14,6 +14,9 @@ import {
   LayoutGrid,
   Layers,
   Mountain,
+  PlayCircle,
+  Images,
+  Library,
 } from 'lucide-react';
 
 interface CaseStudiesSectionProps {
@@ -80,7 +83,7 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
               <span className="block text-emerald-700 mt-0.5">จากอดีตสู่ปัจจุบันทั่วโลก</span>
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
-              สำรวจวิกฤตสิ่งแวดล้อมทั้งในประเทศไทยและต่างประเทศ วิเคราะห์ผ่านภูมิศาสตร์กายภาพ ภูมิศาสตร์มนุษย์ และฝึกตั้งคำถามเชิงวิพากษ์กับ Eco bot
+              สำรวจวิกฤตสิ่งแวดล้อมทั้งในประเทศไทยและต่างประเทศ พร้อมวิดีโอสื่อการเรียนรู้ แผนภาพกลไกทางภูมิศาสตร์ และแหล่งอ้างอิงทางวิชาการครบทุกกรณีศึกษา
             </p>
           </div>
 
@@ -297,6 +300,22 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
                       <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                         {caseStudy.geographyFactors.topography}
                       </p>
+                    </div>
+
+                    {/* Multimedia & Academic Resources Indicators */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-teal-50 text-teal-800">
+                        <PlayCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                        <span>วิดีโอ {caseStudy.video.duration}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800">
+                        <Images className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>{caseStudy.illustrations.length} ภาพประกอบ</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800">
+                        <Library className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                        <span>{caseStudy.academicResources.length} แหล่งวิชาการ</span>
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -8,6 +8,7 @@ import { PortalProvider, usePortal } from './context/PortalContext';
 import { LandingAuthPage } from './components/Auth/LandingAuthPage';
 import { StudentPortalLayout } from './components/StudentPortal/StudentPortalLayout';
 import { AdminPortalLayout } from './components/AdminPortal/AdminPortalLayout';
+import { FloatingEcoBotWidget } from './components/FloatingEcoBotWidget';
 
 function AppContent() {
   const { currentUser } = usePortal();
@@ -30,6 +31,7 @@ export default function App() {
   return (
     <PortalProvider>
       <AppContent />
+      <FloatingEcoBotWidget />
     </PortalProvider>
   );
 }

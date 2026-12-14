@@ -4,11 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
-import {
-  SYSTEM_INSTRUCTION_ECOBOT,
-  generateSmartPedagogicalReply,
-  generateCriticalPrompts,
-} from './src/utils/ecoBotEngine.ts';
+import { SYSTEM_INSTRUCTION_ECOBOT } from './src/utils/ecoBotEngine.ts';
 
 dotenv.config();
 
@@ -30,37 +26,41 @@ const ai = new GoogleGenAI({
   },
 });
 
-// API: Chat with Eco bot
+// API: Chat with Eco bot AI
 app.post('/api/chat', async (req: Request, res: Response) => {
   try {
-    const { message, history, mode, caseStudyContext } = req.body;
+    const { message, history, mode, caseStudyContext, pageContext } = req.body || {};
 
     if (!message || typeof message !== 'string') {
-      res.status(400).json({ error: 'Message is required' });
+      res.status(400).json({ error: 'กรุณาระบุข้อความที่ต้องการสนทนา' });
       return;
     }
 
-    // If API key is not configured or in development preview, use smart pedagogical responder
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
-      const pedagogicalReply = generateSmartPedagogicalReply(message, mode, caseStudyContext);
-      res.json({ reply: pedagogicalReply });
+      res.status(503).json({
+        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบในเมนู Settings > Secrets',
+      });
       return;
     }
 
     let contextualSystemPrompt = SYSTEM_INSTRUCTION_ECOBOT;
 
-    if (mode === 'socratic') {
-      contextualSystemPrompt += `\n\n[โหมดการคิดวิพากษ์ระดับลึก (Socratic Coach Mode)]: เน้นการตั้งคำถามเจาะลึก 3 ระดับ:
-1. สาเหตุที่แท้จริง (Root Causes vs Symptoms)
-2. ความเป็นธรรมทางสิ่งแวดล้อม (Environmental Justice)
-3. การประเมินทางเลือกเชิงนโยบาย (Evaluating Trade-offs)`;
+    if (pageContext && typeof pageContext === 'string') {
+      contextualSystemPrompt += `\n\n[บริบทหน้าที่ผู้เรียนกำลังเปิดอยู่]: ${pageContext} (เชื่อมโยงการชวนคิดให้เข้ากับเนื้อหานี้หากเกี่ยวข้อง)`;
+    }
+
+    if (mode === 'inquiry') {
+      contextualSystemPrompt += `\n\n[โหมดชวนคิดวิพากษ์เชิงลึก]: เน้นการตั้งคำถามปลายเปิด 3 ระดับโดยไม่เฉลยสำเร็จรูป:
+1. สาเหตุรากเหง้า vs อาการภายนอก (Root Causes vs Symptoms)
+2. มุมมองผู้มีส่วนได้ส่วนเสียและความเป็นธรรมทางสิ่งแวดล้อม (Stakeholders & Environmental Justice)
+3. การประเมินข้อดี-ข้อเสียของทางเลือกเชิงนโยบายในระยะยาว (Environmental, Social & Economic Trade-offs)`;
     } else if (mode === 'case_study' && caseStudyContext) {
       contextualSystemPrompt += `\n\n[โหมดวิเคราะห์กรณีศึกษาเฉพาะ]: ผู้เรียนกำลังศึกษาเรื่อง: ${caseStudyContext.title} (${caseStudyContext.period}, ${caseStudyContext.location})
 ข้อมูลบริบท: ${caseStudyContext.summary}
 ปัจจัยภูมิศาสตร์: ${caseStudyContext.geography}
-ให้ตอบคำถามและวิพากษ์บทเรียนที่ได้รับ โดยเชื่อมโยงกับกรณีศึกษานี้และเปรียบเทียบกับปัญหาฝุ่นในปัจจุบัน`;
+ให้ชวนวิเคราะห์บทเรียนที่ได้รับ โดยเชื่อมโยงกับกรณีศึกษานี้และเปรียบเทียบกับปัญหาฝุ่นในปัจจุบัน`;
     } else if (mode === 'evaluate') {
-      contextualSystemPrompt += `\n\n[โหมดตรวจประเมินการคิดวิพากษ์]: ผู้เรียนได้ส่งสมมติฐานหรือข้อเสนอแนะในการแก้ปัญหามา ให้คุณให้คะแนนและข้อเสนอแนะ 3 มิติ:
+      contextualSystemPrompt += `\n\n[โหมดตรวจประเมินการคิดวิพากษ์]: ผู้เรียนได้ส่งสมมติฐานหรือข้อเสนอแนะในการแก้ปัญหามา ให้คุณให้ข้อเสนอแนะ 3 มิติ:
 1. ความเข้าใจปัจจัยทางภูมิศาสตร์และวิทยาศาสตร์
 2. ความลึกซึ้งของการมองปัญหาเชิงโครงสร้าง (เศรษฐกิจ/สังคม/กฎหมาย)
 3. ความเป็นไปได้และความรอบด้านของข้อเสนอ พร้อมคำถามท้าทายความคิดเพิ่มเติม`;
@@ -70,11 +70,12 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
 
     if (Array.isArray(history) && history.length > 0) {
-      for (const item of history.slice(-6)) {
-        if (item.role === 'user' || item.role === 'model') {
+      for (const item of history.slice(-8)) {
+        const text = typeof item?.content === 'string' ? item.content : typeof item?.text === 'string' ? item.text : '';
+        if ((item?.role === 'user' || item?.role === 'model') && text.trim()) {
           contents.push({
             role: item.role,
-            parts: [{ text: item.content || item.text || '' }],
+            parts: [{ text }],
           });
         }
       }
@@ -85,55 +86,76 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       parts: [{ text: message }],
     });
 
-    // Timeout protection for reliable responses
-    const generatePromise = ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: contents,
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents,
       config: {
         systemInstruction: contextualSystemPrompt,
       },
     });
 
-    const timeoutPromise = new Promise<{ text: string }>((_, reject) =>
-      setTimeout(() => reject(new Error('TIMEOUT')), 8000)
-    );
+    const reply = response.text?.trim();
+    if (!reply) {
+      res.status(502).json({ error: 'Eco bot AI ไม่ได้รับข้อความตอบกลับจากระบบ กรุณาลองส่งใหม่อีกครั้ง' });
+      return;
+    }
 
-    const response = await Promise.race([generatePromise, timeoutPromise]);
-    const reply = response.text || generateSmartPedagogicalReply(message, mode, caseStudyContext);
     res.json({ reply });
   } catch (err: unknown) {
-    console.warn('Gemini API call fell back to pedagogical responder:', err);
-    // Graceful fallback ensuring student experience is never interrupted
-    const { message, mode, caseStudyContext } = req.body;
-    const reply = generateSmartPedagogicalReply(message || '', mode || 'socratic', caseStudyContext);
-    res.json({ reply });
+    console.error('Gemini /api/chat error:', err);
+    const status = (err as { status?: number })?.status;
+    if (status === 403 || status === 400) {
+      res.status(status).json({
+        error: 'ไม่สามารถเชื่อมต่อบริการ AI ได้ กรุณาตรวจสอบ API Key ใน Settings > Secrets',
+      });
+      return;
+    }
+    if (status === 429) {
+      res.status(429).json({
+        error: 'มีการใช้งานเกินโควตาชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
+      });
+      return;
+    }
+    res.status(500).json({
+      error: 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Eco bot AI กรุณาลองส่งข้อความอีกครั้ง',
+    });
   }
 });
 
 // API: Generate critical thinking questions for a case or topic
 app.post('/api/critical-prompt', async (req: Request, res: Response) => {
   try {
-    const { topic } = req.body;
+    const { topic } = req.body || {};
 
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
-      res.json({ questions: generateCriticalPrompts(topic) });
+      res.status(503).json({
+        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบในเมนู Settings > Secrets',
+      });
       return;
     }
 
-    const prompt = `ในฐานะครูผู้สอนวิชาภูมิศาสตร์สิ่งแวดล้อม ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
+    const prompt = `ในฐานะผู้ช่วยการเรียนรู้วิชาภูมิศาสตร์สิ่งแวดล้อม ม.ปลาย ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
       },
     });
 
-    res.json({ questions: response.text || generateCriticalPrompts(topic) });
+    const questions = response.text?.trim();
+    if (!questions) {
+      res.status(502).json({ error: 'ไม่สามารถสร้างชุดคำถามได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' });
+      return;
+    }
+
+    res.json({ questions });
   } catch (err: unknown) {
-    const { topic } = req.body;
-    res.json({ questions: generateCriticalPrompts(topic) });
+    console.error('Gemini /api/critical-prompt error:', err);
+    res.status(500).json({
+      error: 'เกิดข้อผิดพลาดในการสร้างชุดคำถามชวนคิด กรุณาลองใหม่อีกครั้ง',
+    });
   }
 });
 
@@ -146,25 +168,31 @@ app.post('/api/ai/test-connection', async (req: Request, res: Response) => {
     if (provider === 'gemini') {
       const keyToUse = apiKey || process.env.GEMINI_API_KEY;
       if (!keyToUse || keyToUse === 'MY_GEMINI_API_KEY') {
-        const latencyMs = Math.max(120, Date.now() - startTime);
-        res.json({
-          success: true,
-          message: `ทดสอบเชื่อมต่อสำเร็จ: โมเดล ${model || 'gemini-3.8-flash'} พร้อมใช้งานในระบบการสอน`,
-          latencyMs,
+        res.status(400).json({
+          success: false,
+          message: 'ไม่พบ GEMINI_API_KEY กรุณาตรวจสอบการตั้งค่าใน Settings > Secrets',
         });
         return;
       }
 
-      const testClient = new GoogleGenAI({ apiKey: keyToUse });
+      const selectedModel = model && model !== 'gemini-3.8-flash' ? model : 'gemini-4-hydrogen';
+      const testClient = new GoogleGenAI({
+        apiKey: keyToUse,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
       await testClient.models.generateContent({
-        model: model || 'gemini-3.8-flash',
+        model: selectedModel,
         contents: 'ตอบสั้นๆ: สวัสดี',
       });
 
       const latencyMs = Math.max(120, Date.now() - startTime);
       res.json({
         success: true,
-        message: `เชื่อมต่อกับ Google Gemini สำเร็จเรียบร้อย! โมเดล: ${model || 'gemini-3.8-flash'}`,
+        message: `เชื่อมต่อกับ Google Gemini สำเร็จเรียบร้อย! โมเดล: ${selectedModel}`,
         latencyMs,
       });
       return;

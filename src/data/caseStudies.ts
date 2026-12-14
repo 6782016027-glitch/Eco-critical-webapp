@@ -8,6 +8,41 @@ import aseanPeatlandImg from '../assets/images/asean_peatland_fire_1793928819084
 import donoraSmogImg from '../assets/images/donora_smog_1948_1793928819768.jpg';
 import yokkaichiImg from '../assets/images/yokkaichi_asthma_japan_1793928835981.jpg';
 
+// Bespoke modern anime educational mechanism diagrams
+import caseCoalInversionAnimeImg from '../assets/images/case_coal_inversion_anime_1796288113143.jpg';
+import casePhotochemicalCityAnimeImg from '../assets/images/case_photochemical_city_anime_1796288114645.jpg';
+import caseIndustrialRecoveryAnimeImg from '../assets/images/case_industrial_recovery_anime_1796288116047.jpg';
+import caseTransboundaryWindAnimeImg from '../assets/images/case_transboundary_wind_anime_1796288115547.jpg';
+import lesson2InversionAnimeImg from '../assets/images/lesson2_inversion_basin_anime_1796287570810.jpg';
+import lesson3HighlandAnimeImg from '../assets/images/lesson3_highland_clean_anime_1796287606038.jpg';
+import lesson4GreenCityAnimeImg from '../assets/images/lesson4_green_city_anime_1796287572988.jpg';
+
+export interface CaseStudyVideo {
+  title: string;
+  channel: string;
+  duration: string;
+  youtubeId: string;
+  description: string;
+  keyTakeaways: string[];
+}
+
+export interface CaseStudyIllustration {
+  id: string;
+  imageUrl: string;
+  title: string;
+  caption: string;
+  tag: string;
+}
+
+export interface CaseStudyAcademicResource {
+  id: string;
+  title: string;
+  organization: string;
+  type: 'หน่วยงานรัฐ / ฐานข้อมูล' | 'งานวิจัย / สถาบันวิชาการ' | 'องค์กรระหว่างประเทศ' | 'เอกสารประวัติศาสตร์ & กฎหมาย';
+  description: string;
+  url: string;
+}
+
 export interface CaseStudy {
   id: string;
   titleTh: string;
@@ -44,6 +79,9 @@ export interface CaseStudy {
   criticalQuestions: string[];
   comparativeAnalysis: string; // เปรียบเทียบกับไทย/ปัจจุบัน
   keyLessons: string[];
+  video: CaseStudyVideo;
+  illustrations: CaseStudyIllustration[];
+  academicResources: CaseStudyAcademicResource[];
 }
 
 export const CASE_STUDIES: CaseStudy[] = [
@@ -94,6 +132,60 @@ export const CASE_STUDIES: CaseStudy[] = [
       'กฎหมายที่มีผลบังคับใช้จริงและมีงบประมาณสนับสนุนการปรับตัวของประชาชนคือหัวใจของความสำเร็จ',
       'ปรากฏการณ์ทางภูมิศาสตร์ (อุณหภูมิผกผันและแอ่งที่ราบ) สามารถเปลี่ยนมลพิษทั่วไปให้กลายเป็นภัยพิบัติมวลชนได้ในเวลาไม่กี่ชั่วโมง',
     ],
+    video: {
+      title: 'เจาะลึกมหาหมอกควันลอนดอน 1952: หมอกพิษที่คร่าชีวิตผู้คนกว่า 12,000 รายเกิดขึ้นได้อย่างไร?',
+      channel: 'SciShow',
+      duration: '10 นาที',
+      youtubeId: '4fkcTA7YX44',
+      description: 'วิดีโออธิบายกลไกทางเคมีและอุตุนิยมวิทยาของมหาหมอกควันลอนดอน ค.ศ. 1952 ตั้งแต่การเผาถ่านหินกำมะถันสูง ระบบความกดอากาศสูงแอนติไซโคลน ไปจนถึงปฏิกิริยาที่เปลี่ยน SO₂ และหมอกน้ำให้กลายเป็นละอองกรดซัลฟิวริกอันตราย',
+      keyTakeaways: [
+        'เข้าใจการรวมตัวของแอนติไซโคลนและอุณหภูมิผกผันที่ขังควันถ่านหินไว้เหนือแอ่งลอนดอนนาน 5 วัน',
+        'เห็นกลไกทางเคมีที่ทำให้ละอองหมอกเปลี่ยนสภาพเป็นกรดซัลฟิวริกทำลายระบบทางเดินหายใจ',
+        'เชื่อมโยงบทเรียนสู่อิทธิพลของการออก พ.ร.บ. อากาศสะอาด (Clean Air Act 1956) ฉบับแรกของโลก',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'lon-ill-1',
+        imageUrl: londonSmogImg,
+        title: 'สภาพทัศนวิสัยสีเหลืองดำใจกลางกรุงลอนดอน ธันวาคม 1952',
+        caption: 'หมอกควันถ่านหินและก๊าซซัลเฟอร์ไดออกไซด์ปกคลุมลุ่มแม่น้ำเธมส์จนทัศนวิสัยลดต่ำกว่า 1 เมตร ส่งผลให้ระบบขนส่งและบริการฉุกเฉินหยุดชะงัก',
+        tag: 'ภาพจำลองเหตุการณ์ประวัติศาสตร์',
+      },
+      {
+        id: 'lon-ill-2',
+        imageUrl: caseCoalInversionAnimeImg,
+        title: 'กลไกโดมอุณหภูมิผกผันและแอนติไซโคลนกักควันถ่านหินในแอ่งแม่น้ำ',
+        caption: 'ภาพจำลองเชิงภูมิศาสตร์แสดงมวลอากาศกดทับด้านบนที่ทำหน้าที่เสมือนฝาครอบ ปิดกั้นควันจากปล่องโรงไฟฟ้าและเตาผิงไม่ให้ลอยตัวขึ้นสู่บรรยากาศชั้นบน',
+        tag: 'แผนภาพกลไกภูมิศาสตร์บรรยากาศ',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'lon-res-1',
+        title: 'The Great Smog of 1952 — Historical Weather Case Study',
+        organization: 'UK Met Office (กรมอุตุนิยมวิทยาสหราชอาณาจักร)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'บันทึกข้อมูลทางอุตุนิยมวิทยา สภาพความกดอากาศสูงแอนติไซโคลน และการวิเคราะห์สภาพอากาศช่วงวันที่ 5–9 ธันวาคม 1952 อย่างเป็นทางการ',
+        url: 'https://www.metoffice.gov.uk/weather/learn-about/weather/case-studies/great-smog',
+      },
+      {
+        id: 'lon-res-2',
+        title: 'Living Heritage: Clean Air Act 1956 & Environmental Legislation',
+        organization: 'UK Parliament (รัฐสภาสหราชอาณาจักร)',
+        type: 'เอกสารประวัติศาสตร์ & กฎหมาย',
+        description: 'คลังข้อมูลประวัติศาสตร์รัฐสภาอังกฤษว่าด้วยการผลักดันและบังคับใช้พระราชบัญญัติอากาศสะอาด ค.ศ. 1956 หลังวิกฤตหมอกควันลอนดอน',
+        url: 'https://www.parliament.uk/about/living-heritage/',
+      },
+      {
+        id: 'lon-res-3',
+        title: 'WHO Global Air Quality Guidelines (PM2.5, SO₂ & Particulate Matter)',
+        organization: 'World Health Organization (องค์การอนามัยโลก)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'เกณฑ์มาตรฐานคุณภาพอากาศสากลและหลักฐานทางระบาดวิทยาว่าด้วยผลกระทบของก๊าซ SO₂ และอนุภาคฝุ่นจากการเผาไหม้เชื้อเพลิงฟอสซิล',
+        url: 'https://www.who.int/publications/i/item/9789240034228',
+      },
+    ],
   },
   {
     id: 'northern-thailand-haze',
@@ -142,6 +234,67 @@ export const CASE_STUDIES: CaseStudy[] = [
       'การแก้ปัญหาฝุ่นควันภาคเหนือต้องแก้ที่ห่วงโซ่อุปทานอาหารสัตว์ (Supply Chain Traceability) และสิทธิชุมชนในการร่วมจัดการป่า',
       'ภูมิศาสตร์บอกเราว่าควันไม่มีพรมแดน ความร่วมมือระหว่างประเทศแบบมีผลผูกพันจึงเป็นทางออกเดียวของปัญหาข้ามแดน',
     ],
+    video: {
+      title: 'การใช้ระบบสารสนเทศภูมิศาสตร์ (GIS) และดาวเทียมวิเคราะห์พื้นที่เสี่ยงและจุดความร้อน',
+      channel: 'Esri (Geographic Information Systems)',
+      duration: '4 นาที',
+      youtubeId: 'WpoSofhf9Y0',
+      description: 'ทำความเข้าใจหลักการทำงานของ GIS และการซ้อนทับข้อมูลเชิงพื้นที่ (Spatial Layers) เช่น ภูมิประเทศแอ่งกระทะ จุดความร้อน (Hotspots) และทิศทางลม เพื่อวิเคราะห์วิกฤตฝุ่นควันภาคเหนืออย่างเป็นระบบ',
+      keyTakeaways: [
+        'เข้าใจการซ้อนทับชั้นข้อมูลภูมิประเทศ การใช้ที่ดิน และจุดความร้อนจากดาวเทียม',
+        'ประยุกต์ใช้แนวคิดภูมิสารสนเทศเพื่อแยกแยะแหล่งกำเนิดฝุ่นในประเทศและฝุ่นข้ามแดน',
+        'เห็นบทบาทของข้อมูลเปิด (Open Spatial Data) ในการวางแผนป้องกันและแจ้งเตือนภัยประชาชน',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'nth-ill-1',
+        imageUrl: chiangmaiHazeImg,
+        title: 'สภาพหมอกควันปกคลุมแอ่งเชียงใหม่-ลำพูนในช่วงฤดูแล้ง',
+        caption: 'ฝุ่น PM2.5 จากการเผาชีวมวลและไฟป่าถูกกักสะสมอยู่ในแอ่งระหว่างหุบเขาจนบดบังทัศนวิสัยของดอยสุเทพและตัวเมือง',
+        tag: 'ภาพถ่ายสถานการณ์จริง',
+      },
+      {
+        id: 'nth-ill-2',
+        imageUrl: lesson2InversionAnimeImg,
+        title: 'กลไกแอ่งกระทะภาคเหนือและปรากฏการณ์อุณหภูมิผกผัน (Thermal Inversion)',
+        caption: 'ชั้นอากาศอุ่นที่พาดผ่านเหนือยอดเขาทำหน้าที่เหมือนฝาชีอากาศ ปิดกั้นไม่ให้มวลอากาศเย็นที่ปนเปื้อนควันในก้นแอ่งลอยตัวระบายออกได้',
+        tag: 'แผนภาพภูมิศาสตร์กายภาพ',
+      },
+      {
+        id: 'nth-ill-3',
+        imageUrl: lesson3HighlandAnimeImg,
+        title: 'ภูมิศาสตร์การใช้ที่ดินบนพื้นที่สูงและทางเลือกเกษตรกรรมปลอดการเผา',
+        caption: 'การเปรียบเทียบพื้นที่เกษตรเชิงเดี่ยวบนลาดเขากับแนวทางวนเกษตรและพืชเศรษฐกิจที่ช่วยลดแรงจูงใจในการเผาเตรียมดิน',
+        tag: 'ภูมิศาสตร์มนุษย์และเศรษฐกิจ',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'nth-res-1',
+        title: 'ระบบติดตามไฟป่าและจุดความร้อนจากดาวเทียม (GISTDA Fire)',
+        organization: 'สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (GISTDA)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ฐานข้อมูลจุดความร้อน (Hotspots) แบบเรียลไทม์จากดาวเทียม MODIS และ VIIRS ครอบคลุมภาคเหนือของไทยและประเทศเพื่อนบ้านในอนุภูมิภาคลุ่มน้ำโขง',
+        url: 'https://fire.gistda.or.th',
+      },
+      {
+        id: 'nth-res-2',
+        title: 'เครือข่ายข้อมูลฝุ่นละออง DustBoy และงานวิจัยสภาพภูมิอากาศ',
+        organization: 'ศูนย์ข้อมูลการเปลี่ยนแปลงสภาพภูมิอากาศ มหาวิทยาลัยเชียงใหม่ (CMU CCDC)',
+        type: 'งานวิจัย / สถาบันวิชาการ',
+        description: 'แพลตฟอร์มรายงานค่า PM2.5 รายชั่วโมงความละเอียดสูงระดับตำบล พร้อมคลังงานวิจัยเชิงลึกด้านสุขภาพและสิ่งแวดล้อมภาคเหนือ',
+        url: 'https://www.cmuccdc.org',
+      },
+      {
+        id: 'nth-res-3',
+        title: 'รายงานสถานการณ์คุณภาพอากาศประเทศไทย (Air4Thai)',
+        organization: 'กรมควบคุมมลพิษ กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ระบบตรวจวัดคุณภาพอากาศมาตรฐานภาครัฐ แสดงค่า PM2.5, PM10, O₃, CO และดัชนี AQI ย้อนหลังเพื่อใช้ประกอบการวิเคราะห์เชิงสถิติ',
+        url: 'https://air4thai.pcd.go.th',
+      },
+    ],
   },
   {
     id: 'la-photochemical-smog',
@@ -188,6 +341,60 @@ export const CASE_STUDIES: CaseStudy[] = [
     keyLessons: [
       'ความรู้ทางวิทยาศาสตร์ที่ถูกต้อง (การเข้าใจปฏิกิริยาเคมีในบรรยากาศ) คือรากฐานของการออกนโยบายที่ตรงจุด',
       'การบังคับใช้มาตรฐานเทคโนโลยีที่เข้มงวดสามารถกระตุ้นให้อุตสาหกรรมปรับตัวได้โดยไม่ทำให้เศรษฐกิจพังทลาย',
+    ],
+    video: {
+      title: 'วิทยาศาสตร์ของหมอกควัน (The Science of Smog): ปฏิกิริยาโฟโตเคมิคัลในลอสแอนเจลิส',
+      channel: 'TED-Ed (Kim Preshoff)',
+      duration: '5 นาที',
+      youtubeId: 'CdbBwIgq4rs',
+      description: 'แอนิเมชันวิชาการจาก TED-Ed อธิบายความแตกต่างระหว่างหมอกควันถ่านหินแบบลอนดอนกับหมอกควันโฟโตเคมิคัลแบบลอสแอนเจลิส ที่เกิดจากไอเสีย NOx + VOCs ทำปฏิกิริยากับแสงแดดจนกลายเป็นโอโซนระดับพื้นดิน',
+      keyTakeaways: [
+        'แยกแยะสารมลพิษปฐมภูมิจากท่อไอเสียกับสารมลพิษทุติยภูมิอย่างโอโซน (O₃)',
+        'เข้าใจบทบาทของแสงแดดเข้มข้นและแนวเทือกเขารอบแอ่งลอสแอนเจลิสที่กักกลุ่มควันสีน้ำตาล',
+        'เรียนรู้ผลลัพธ์ของเครื่องฟอกไอเสียเชิงเร่งปฏิกิริยา (Catalytic Converter) และมาตรฐาน CARB',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'la-ill-1',
+        imageUrl: laSmogImg,
+        title: 'ม่านหมอกควันโฟโตเคมิคัลสีน้ำตาลอมเหลืองเหนือทางหลวงลอสแอนเจลิส',
+        caption: 'ไอเสียจากรถยนต์นับล้านคันทำปฏิกิริยากับรังสีอัลตราไวโอเลตในแสงแดด ก่อให้เกิดโอโซนระดับผิวดินที่บดบังทัศนวิสัยและระคายเคืองเยื่อบุตา',
+        tag: 'ภาพประกอบกรณีศึกษา',
+      },
+      {
+        id: 'la-ill-2',
+        imageUrl: casePhotochemicalCityAnimeImg,
+        title: 'แบบจำลองแอ่งเมืองล้อมภูเขา ปฏิกิริยาแสงแดด และการเปลี่ยนผ่านสู่ขนส่งรางสะอาด',
+        caption: 'แสดงปฏิสัมพันธ์ระหว่างแสงแดด ถนนสายหลักที่รถหนาแน่น แนวเทือกเขาด้านหลัง และทางออกเชิงผังเมืองด้วยรถไฟฟ้าและพื้นที่สีเขียว',
+        tag: 'แผนภาพกลไกเมืองและบรรยากาศ',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'la-res-1',
+        title: 'History of California Air Quality & Emission Standards',
+        organization: 'California Air Resources Board (CARB)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'เส้นทางประวัติศาสตร์การต่อสู้กับหมอกควันในรัฐแคลิฟอร์เนีย ตั้งแต่การค้นพบปฏิกิริยาโฟโตเคมิคัลจนถึงมาตรฐานรถยนต์ไร้มลพิษ (ZEV)',
+        url: 'https://ww2.arb.ca.gov/about/history',
+      },
+      {
+        id: 'la-res-2',
+        title: 'Ground-level Ozone Pollution & Photochemical Smog Basics',
+        organization: 'U.S. Environmental Protection Agency (US EPA)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'องค์ความรู้ทางวิทยาศาสตร์ด้านการเกิดโอโซนระดับพื้นดิน ผลกระทบต่อปอดและพืชผลเกษตร รวมถึงนโยบายลดสารตั้งต้น NOx และ VOCs',
+        url: 'https://www.epa.gov/ground-level-ozone-pollution',
+      },
+      {
+        id: 'la-res-3',
+        title: 'Air Quality & Atmospheric Chemistry Learning Zone',
+        organization: 'UCAR Center for Science Education',
+        type: 'งานวิจัย / สถาบันวิชาการ',
+        description: 'สื่อการเรียนรู้วิทยาศาสตร์บรรยากาศอธิบายปฏิกิริยาโฟโตเคมีคอลและภาวะอุณหภูมิผกผันทางทะเล (Marine Inversion) ในระดับมัธยมปลาย',
+        url: 'https://scied.ucar.edu/learning-zone/air-quality/air-pollution',
+      },
     ],
   },
   {
@@ -237,6 +444,60 @@ export const CASE_STUDIES: CaseStudy[] = [
       'ต้นทุนทางสิ่งแวดล้อมและสุขภาพ (Externalities) ต้องถูกคิดรวมเข้าไปในต้นทุนการพัฒนาพลังงานตั้งแต่ต้น',
       'พลังของชุมชนและการเข้าถึงกระบวนการยุติธรรมทางสิ่งแวดล้อมเป็นหัวใจสำคัญในการสร้างบรรทัดฐานใหม่ให้สังคม',
     ],
+    video: {
+      title: 'พื้นฐานมลพิษทางอากาศจากเชื้อเพลิงฟอสซิล (Air Pollution 101): SO₂, ฝนกรด และสุขภาพชุมชน',
+      channel: 'National Geographic',
+      duration: '4 นาที',
+      youtubeId: 'e6rglsLy1Ys',
+      description: 'สรุปภาพรวมมลพิษทางอากาศจากการเผาไหม้ถ่านหินและพลังงานฟอสซิล อธิบายกลไกการเกิดก๊าซซัลเฟอร์ไดออกไซด์ ฝนกรด ผลกระทบต่อสุขภาพมนุษย์ และความสำคัญของการเปลี่ยนผ่านเทคโนโลยีควบคุมมลพิษ',
+      keyTakeaways: [
+        'เข้าใจแหล่งกำเนิดก๊าซ SO₂ และฝุ่นเถ้าลอยจากการเผาไหม้ถ่านหินกำมะถันสูง',
+        'วิเคราะห์ผลกระทบลูกโซ่ต่อระบบทางเดินหายใจ พืชผลเกษตร และระบบนิเวศในแอ่งหุบเขา',
+        'เห็นความจำเป็นของเทคโนโลยีบำบัดก๊าซ (FGD) และพลังงานหมุนเวียนในการลดความเสี่ยงระยะยาว',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'mm-ill-1',
+        imageUrl: maeMohSmogImg,
+        title: 'พื้นที่โรงไฟฟ้าถ่านหินลิกไนต์แม่เมาะกลางแอ่งหุบเขา จ.ลำปาง',
+        caption: 'ลักษณะแอ่งยุบตัวที่มีภูเขาล้อมรอบทำให้ก๊าซ SO₂ ที่ปล่อยออกมาก่อนการติดตั้งระบบบำบัดถูกกดให้หมุนเวียนอยู่ใกล้พื้นดินในเขตชุมชน',
+        tag: 'ภาพประกอบพื้นที่ศึกษา',
+      },
+      {
+        id: 'mm-ill-2',
+        imageUrl: caseIndustrialRecoveryAnimeImg,
+        title: 'แนวทางการฟื้นฟูสิ่งแวดล้อมในหุบเขา: ระบบดักจับก๊าซ (FGD) พลังงานสะอาด และสถานีตรวจวัด',
+        caption: 'ภาพจำลองการจัดการพลังงานยุคใหม่ที่ผสานหอบำบัดก๊าซซัลเฟอร์ โซลาร์ฟาร์ม และสถานีตรวจวัดคุณภาพอากาศแบบเปิดเผยข้อมูลต่อชุมชน',
+        tag: 'แผนภาพเทคโนโลยีและการฟื้นฟู',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'mm-res-1',
+        title: 'มาตรฐานคุณภาพอากาศและข้อมูลการจัดการมลพิษจากแหล่งกำเนิดอุตสาหกรรม',
+        organization: 'กรมควบคุมมลพิษ (PCD)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ฐานข้อมูลเกณฑ์มาตรฐานก๊าซซัลเฟอร์ไดออกไซด์ (SO₂) ในบรรยากาศและกฎระเบียบการควบคุมการปล่อยมลพิษจากโรงไฟฟ้าในประเทศไทย',
+        url: 'https://www.pcd.go.th',
+      },
+      {
+        id: 'mm-res-2',
+        title: 'รายงานการจัดการสิ่งแวดล้อมและคุณภาพอากาศพื้นที่แม่เมาะ',
+        organization: 'การไฟฟ้าฝ่ายผลิตแห่งประเทศไทย (กฟผ. / EGAT)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ข้อมูลระบบกำจัดก๊าซซัลเฟอร์ไดออกไซด์ (FGD) สถานีตรวจวัดคุณภาพอากาศรอบโรงไฟฟ้า และแผนการเปลี่ยนผ่านสู่พลังงานสะอาดในพื้นที่แม่เมาะ',
+        url: 'https://www.egat.co.th',
+      },
+      {
+        id: 'mm-res-3',
+        title: 'Global Air Quality Standards Database — Sulfur Dioxide (SO₂)',
+        organization: 'World Health Organization (WHO)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'ตารางเปรียบเทียบค่ามาตรฐานความปลอดภัยของก๊าซ SO₂ และฝุ่นละอองในระดับสากลเพื่อวิเคราะห์กรณีความอยุติธรรมทางสิ่งแวดล้อม',
+        url: 'https://www.who.int/data/gho/data/themes/air-pollution/air-quality-standards',
+      },
+    ],
   },
   {
     id: 'beijing-airpocalypse',
@@ -284,6 +545,60 @@ export const CASE_STUDIES: CaseStudy[] = [
     keyLessons: [
       'มลพิษทางอากาศสามารถแก้ไขได้จริงหากมีเจตจำนงทางการเมืองที่แน่วแน่และผูกเป้าหมายกับตัวชี้วัดของผู้มีอำนาจ',
       'การเปลี่ยนผ่านด้านพลังงาน (Energy Transition) จากถ่านหินสู่พลังงานสะอาดคือหัวใจสำคัญที่สุด',
+    ],
+    video: {
+      title: 'การเปลี่ยนผ่านพลังงานฟอสซิลสู่นโยบายอากาศสะอาดและรับมือการเปลี่ยนแปลงสภาพภูมิอากาศ',
+      channel: 'National Geographic',
+      duration: '3 นาที',
+      youtubeId: 'G4H1N_yXBiA',
+      description: 'เชื่อมโยงปัญหาการเผาไหม้เชื้อเพลิงฟอสซิลในภาคอุตสาหกรรมหนักและพลังงาน กับความจำเป็นในการปรับโครงสร้างพลังงานสะอาด ขนส่งไฟฟ้า และนโยบายระดับชาติอย่างที่ปักกิ่งดำเนินการในทศวรรษที่ผ่านมา',
+      keyTakeaways: [
+        'เข้าใจผลประโยชน์ร่วม (Co-benefits) ระหว่างการลดฝุ่น PM2.5 และการลดก๊าซเรือนกระจก',
+        'วิเคราะห์บทบาทของการปลดระวางโรงไฟฟ้าถ่านหินและยกระดับขนส่งมวลชนไฟฟ้า (EV)',
+        'เปรียบเทียบโครงสร้างนโยบายระดับชาติของจีนกับแนวทางการปรับใช้ในบริบทประเทศไทย',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'bj-ill-1',
+        imageUrl: beijingSmogImg,
+        title: 'วิกฤตม่านฝุ่นพิษ "Airpocalypse" เหนือกรุงปักกิ่ง ปี 2013',
+        caption: 'ฝุ่น PM2.5 จากโรงงานอุตสาหกรรมหนักและการเผาถ่านหินฤดูหนาวถูกกักไว้หน้าแนวเทือกเขาเยี่ยนซานและไท่หางจนค่าฝุ่นเกินมาตรวัด',
+        tag: 'ภาพประกอบวิกฤตประวัติศาสตร์',
+      },
+      {
+        id: 'bj-ill-2',
+        imageUrl: lesson4GreenCityAnimeImg,
+        title: 'วิสัยทัศน์การฟื้นฟูมหานคร: การเปลี่ยนผ่านสู่เมืองสีเขียวและขนส่งพลังงานสะอาด',
+        caption: 'ภาพจำลองเมืองยุคใหม่ที่ลดการพึ่งพาถ่านหิน เพิ่มโครงข่ายรถไฟฟ้า-รถบัสไฟฟ้า และขยายพื้นที่สีเขียวเพื่อลด PM2.5 อย่างยั่งยืน',
+        tag: 'แผนภาพการเปลี่ยนผ่านเมืองสะอาด',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'bj-res-1',
+        title: 'Air Pollution Control & Lessons from Beijing (20-Year Review)',
+        organization: 'UN Environment Programme (UNEP)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'รายงานวิชาการจากโครงการสิ่งแวดล้อมแห่งสหประชาชาติที่ถอดบทเรียนการลดฝุ่น PM2.5 ในกรุงปักกิ่งด้วยแผนปฏิบัติการระดับชาติและการจัดการพลังงาน',
+        url: 'https://www.unep.org/topics/air',
+      },
+      {
+        id: 'bj-res-2',
+        title: 'WHO Air Pollution Data & Urban Health Impact Benchmarks',
+        organization: 'World Health Organization (WHO)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'ฐานข้อมูลเปรียบเทียบระดับความเข้มข้น PM2.5 ในมหานครเอเชียและผลลัพธ์ด้านอายุขัยเมื่อดำเนินมาตรการควบคุมมลพิษอย่างเข้มงวด',
+        url: 'https://www.who.int/data/gho/data/themes/air-pollution/air-quality-standards',
+      },
+      {
+        id: 'bj-res-3',
+        title: 'NASA FIRMS & Earth Observation Monitoring',
+        organization: 'NASA Earthdata',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ระบบข้อมูลดาวเทียมสำรวจโลกสำหรับการติดตามความเปลี่ยนแปลงของชั้นบรรยากาศ ละอองลอย และพื้นที่อุตสาหกรรมในเอเชียตะวันออก',
+        url: 'https://firms.modaps.eosdis.nasa.gov',
+      },
     ],
   },
   {
@@ -333,6 +648,60 @@ export const CASE_STUDIES: CaseStudy[] = [
       'การแก้ปัญหาฝุ่นเมืองหลวงต้องบูรณาการร่วมกันระหว่างการจัดการจราจร ผังเมือง การขนส่งสาธารณะราคาเข้าถึงได้ และการจัดการเกษตรรอบนอก',
       'การผลักภาระให้ประชาชนดูแลตัวเองด้วยหน้ากากและเครื่องฟอกเป็นการตอกย้ำความเหลื่อมล้ำทางสังคม',
     ],
+    video: {
+      title: 'หมอกควันเมืองและภาวะอุณหภูมิผกผัน (Urban Smog & Thermal Inversions)',
+      channel: 'Environmental Science Education',
+      duration: '6 นาที',
+      youtubeId: 'sR0_d0xhgB8',
+      description: 'อธิบายกลไกการสะสมตัวของมลพิษจากไอเสียการจราจรในเขตเมืองใหญ่ การเกิดสารมลพิษทุติยภูมิ และวิธีที่เพดานอากาศปิด (Thermal Inversion) กักฝุ่น PM2.5 ไว้ในระดับถนนและตึกสูงของมหานคร',
+      keyTakeaways: [
+        'เข้าใจกลไกเพดานการระบายอากาศ (Mixing Height) ในช่วงฤดูหนาวของกรุงเทพมหานคร',
+        'แยกแยะผลกระทบของไอเสียดีเซล การก่อสร้าง และฝุ่นเผาชีวมวลจากจังหวัดรอบนอก',
+        'เห็นแนวทางแก้ปัญหาเชิงโครงสร้างผ่านมาตรฐานน้ำมัน Euro 5 ผังเมือง และขนส่งมวลชน',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'bkk-ill-1',
+        imageUrl: bangkokSmogImg,
+        title: 'ม่านฝุ่น PM2.5 แขวนลอยเหนือเส้นขอบฟ้ากรุงเทพมหานครในช่วงอากาศปิด',
+        caption: 'เมื่อความกดอากาศสูงแผ่ปกคลุมและลมสงบ ไอเสียจากยานพาหนะและฝุ่นจากปริมณฑลจะถูกกักไว้ใต้เพดานอากาศต่ำเพียงไม่กี่ร้อยเมตร',
+        tag: 'ภาพประกอบวิกฤตเมืองหลวง',
+      },
+      {
+        id: 'bkk-ill-2',
+        imageUrl: casePhotochemicalCityAnimeImg,
+        title: 'ปรากฏการณ์อุโมงค์ตึกสูง (Urban Canyon) และการออกแบบเมืองลดฝุ่นด้วยขนส่งราง',
+        caption: 'แสดงการสะสมตัวของไอเสียระหว่างแนวตึกสูงริมถนน เทียบกับการพัฒนาขนส่งสาธารณะระบบราง สวนสาธารณะ และดาดฟ้าสีเขียว',
+        tag: 'แผนภาพภูมิศาสตร์เมือง',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'bkk-res-1',
+        title: 'ระบบรายงานและพยากรณ์คุณภาพอากาศกรุงเทพฯ และปริมณฑล (Air4Thai)',
+        organization: 'กรมควบคุมมลพิษ (PCD)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ข้อมูลตรวจวัดฝุ่น PM2.5 รายชั่วโมงจากสถานีริมถนนและพื้นที่ทั่วไปในกรุงเทพฯ พร้อมกราฟแนวโน้มย้อนหลังสำหรับวิเคราะห์ช่วงเวลาวิกฤต',
+        url: 'https://air4thai.pcd.go.th',
+      },
+      {
+        id: 'bkk-res-2',
+        title: 'พยากรณ์อากาศ อัตราการระบายอากาศ และมวลอากาศเย็นปกคลุมประเทศไทย',
+        organization: 'กรมอุตุนิยมวิทยา (TMD)',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ข้อมูลอุตุนิยมวิทยาเพื่อติดตามลิ่มความกดอากาศสูง ความเร็วลม และสภาวะเพดานอากาศปิดที่สัมพันธ์กับวันฝุ่นพิษใน กทม.',
+        url: 'https://www.tmd.go.th',
+      },
+      {
+        id: 'bkk-res-3',
+        title: 'งานวิจัยเชิงนโยบาย: การจัดการฝุ่น PM2.5 ระบบขนส่งมวลชน และอากาศสะอาด',
+        organization: 'สถาบันวิจัยเพื่อการพัฒนาประเทศไทย (TDRI)',
+        type: 'งานวิจัย / สถาบันวิชาการ',
+        description: 'บทวิเคราะห์เศรษฐศาสตร์สิ่งแวดล้อมว่าด้วยมาตรการ Euro 5 เขตมลพิษต่ำ (Low Emission Zone) และความเป็นธรรมในการเข้าถึงระบบขนส่งสาธารณะ',
+        url: 'https://tdri.or.th',
+      },
+    ],
   },
   {
     id: 'asean-peatland-haze',
@@ -380,6 +749,60 @@ export const CASE_STUDIES: CaseStudy[] = [
       'ป่าพรุที่สมบูรณ์คือกักเก็บคาร์บอน แต่ป่าพรุที่ถูกทำลายจะกลายเป็นระเบิดเวลาทางสิ่งแวดล้อมที่ควบคุมไม่ได้',
       'กฎหมายระหว่างประเทศที่ไร้บทลงโทษ (Sanctions) จะกลายเป็นเพียงกระดาษที่ไม่มีอำนาจบังคับใช้จริง',
     ],
+    video: {
+      title: 'มลพิษทางอากาศและหมอกควันจากชีวมวล: ผลกระทบต่อสุขภาพและระบบภูมิอากาศโลก',
+      channel: 'National Geographic',
+      duration: '4 นาที',
+      youtubeId: 'e6rglsLy1Ys',
+      description: 'เรียนรู้โครงสร้างของอนุภาคฝุ่นขนาดเล็กและควันพิษจากการเผาป่าและพื้นที่พรุ ที่ไม่ได้สร้างความเสียหายเฉพาะจุดกำเนิด แต่ถูกพัดพาข้ามพรมแดนกระทบต่อสุขภาพประชากรหลายสิบล้านคนในภูมิภาคอาเซียน',
+      keyTakeaways: [
+        'เข้าใจเหตุผลที่ไฟป่าพรุใต้ดินดับได้ยากและปล่อยทั้ง PM2.5 และก๊าซคาร์บอนมหาศาล',
+        'วิเคราะห์การพัดพาหมอกควันตามระบบลมมรสุมตะวันตกเฉียงใต้ข้ามพรมแดน 4 ประเทศ',
+        'เชื่อมโยงพฤติกรรมการบริโภคในชีวิตประจำวันเข้ากับห่วงโซ่อุปทานปาล์มน้ำมันยั่งยืน',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'asean-ill-1',
+        imageUrl: aseanPeatlandImg,
+        title: 'ไฟไหม้ป่าพรุและกลุ่มควันหนาทึบบนเกาะสุมาตราและกาลีมันตัน',
+        caption: 'ชั้นดินพีตที่แห้งจากการขุดคลองระบายน้ำเกิดการเผาไหม้คุกรุ่นใต้ดินต่อเนื่องหลายสัปดาห์ ก่อให้เกิดควันพิษปกคลุมภูมิภาคอาเซียน',
+        tag: 'ภาพประกอบเหตุการณ์',
+      },
+      {
+        id: 'asean-ill-2',
+        imageUrl: caseTransboundaryWindAnimeImg,
+        title: 'ระบบลมมรสุมข้ามพรมแดนอาเซียนและการฟื้นฟูป่าพรุเปียก (Peatland Rewetting)',
+        caption: 'ภาพจำลองเส้นทางกระแสลมมรสุมที่พัดพาอากาศข้ามทะเลและแนวชายฝั่ง ควบคู่กับการฟื้นฟูระดับน้ำในป่าพรุและหอเฝ้าระวังไฟป่า',
+        tag: 'แผนภาพภูมิศาสตร์ภูมิภาค',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'asean-res-1',
+        title: 'Regional Haze Situation & Wind Trajectory Monitoring',
+        organization: 'ASEAN Specialised Meteorological Centre (ASMC)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'ศูนย์อุตุนิยมวิทยาเฉพาะทางแห่งอาเซียน รายงานแผนที่จุดความร้อน กลุ่มหมอกควัน และทิศทางลมมรสุมข้ามพรมแดนแบบรายวัน',
+        url: 'https://asmc.asean.org',
+      },
+      {
+        id: 'asean-res-2',
+        title: 'ASEAN Agreement on Transboundary Haze Pollution (AATHP)',
+        organization: 'ASEAN Haze Action Online Portal',
+        type: 'เอกสารประวัติศาสตร์ & กฎหมาย',
+        description: 'ข้อมูลความตกลงอาเซียนว่าด้วยมลพิษจากหมอกควันข้ามพรมแดน กรอบความร่วมมือระดับภูมิภาค และแผนการจัดการป่าพรุอย่างยั่งยืน',
+        url: 'https://hazeportal.asean.org',
+      },
+      {
+        id: 'asean-res-3',
+        title: 'NASA FIRMS Active Fire & Thermal Anomalies Map',
+        organization: 'NASA Earthdata',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'ระบบแผนที่จุดความร้อนระดับโลกที่นักเรียนสามารถใช้สำรวจความหนาแน่นของไฟป่าพรุในเกาะสุมาตรา กาลีมันตัน และอนุภูมิภาคอาเซียนได้ด้วยตนเอง',
+        url: 'https://firms.modaps.eosdis.nasa.gov',
+      },
+    ],
   },
   {
     id: 'donora-smog-1948',
@@ -425,6 +848,60 @@ export const CASE_STUDIES: CaseStudy[] = [
     keyLessons: [
       'การพึ่งพาเศรษฐกิจทางเดียวจากอุตสาหกรรมมลพิษทำให้ชุมชนตกเป็นตัวประกันและสูญเสียอำนาจต่อรอง',
       'เหตุการณ์นี้เป็นหมุดหมายเปลี่ยนผ่านความคิดของสังคมอเมริกันต่อมลพิษทางอากาศ',
+    ],
+    video: {
+      title: 'หมอกพิษที่คร่าชีวิตทั้งเมือง: สารคดีประวัติศาสตร์โศกนาฏกรรมโดโนรา ค.ศ. 1948',
+      channel: 'Environmental History Documentary',
+      duration: '12 นาที',
+      youtubeId: 'KGpEerHdgXU',
+      description: 'สารคดีย้อนรอยเหตุการณ์หมอกมรณะโดโนรา รัฐเพนซิลเวเนีย เดือนตุลาคม 1948 เมื่อหุบเขาแม่น้ำ Monongahela และภาวะอุณหภูมิผกผันกักก๊าซฟลูออไรด์และซัลเฟอร์ไดออกไซด์จากโรงถลุงสังกะสี จนกลายเป็นจุดเริ่มต้นของขบวนการอากาศสะอาดในสหรัฐฯ',
+      keyTakeaways: [
+        'เห็นลักษณะภูมิประเทศรูปเกือกม้าของหุบเขาแม่น้ำที่ทำหน้าที่เหมือนกำแพงขังมลพิษอุตสาหกรรม',
+        'วิเคราะห์ความขัดแย้งระหว่าง "งานและรายได้ของเมือง" กับ "สุขภาพและสิทธิในการมีชีวิต"',
+        'เข้าใจเหตุการณ์ที่ผลักดันให้สหรัฐอเมริกาเริ่มศึกษาและตรากฎหมาย Clean Air Act ในเวลาต่อมา',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'don-ill-1',
+        imageUrl: donoraSmogImg,
+        title: 'เมืองอุตสาหกรรมโดโนราท่ามกลางหมอกควันพิษ ตุลาคม 1948',
+        caption: 'กลุ่มควันจากโรงถลุงสังกะสีและโรงงานเหล็กกล้าปกคลุมทั่วหุบเขาแม่น้ำ Monongahela นาน 5 วันจนแทบมองไม่เห็นเส้นทาง',
+        tag: 'ภาพจำลองเหตุการณ์ประวัติศาสตร์',
+      },
+      {
+        id: 'don-ill-2',
+        imageUrl: caseCoalInversionAnimeImg,
+        title: 'แผนภาพกลไกหุบเขาแม่น้ำกับชั้นอุณหภูมิผกผันกักมลพิษอุตสาหกรรม',
+        caption: 'แสดงหน้าผาชันทั้งสองฝั่งหุบเขาที่ปิดกั้นลมแนวนอน ขณะที่อากาศอุ่นชั้นบนกดทับควันพิษจากปล่องโรงงานให้สะสมแน่นอยู่ระดับชุมชน',
+        tag: 'แผนภาพภูมิศาสตร์กายภาพ',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'don-res-1',
+        title: 'EPA History: The Donora Smog & Evolution of the Clean Air Act',
+        organization: 'U.S. Environmental Protection Agency (US EPA)',
+        type: 'เอกสารประวัติศาสตร์ & กฎหมาย',
+        description: 'บันทึกประวัติศาสตร์สิ่งแวดล้อมขององค์การพิทักษ์สิ่งแวดล้อมสหรัฐฯ ว่าด้วยอิทธิพลของวิกฤตโดโนรา 1948 ต่อการตรากฎหมายอากาศสะอาด',
+        url: 'https://www.epa.gov/history',
+      },
+      {
+        id: 'don-res-2',
+        title: 'The Killer Smog of Donora, Pennsylvania (1948) Historical Archive',
+        organization: 'Smithsonian Institution',
+        type: 'งานวิจัย / สถาบันวิชาการ',
+        description: 'บทความสารคดีวิชาการจากสถาบันสมิธโซเนียนรวบรวมคำบอกเล่าของผู้อยู่ในเหตุการณ์และหลักฐานทางสาธารณสุขจากวิกฤตโดโนรา',
+        url: 'https://www.smithsonianmag.com',
+      },
+      {
+        id: 'don-res-3',
+        title: 'Temperature Inversions & Valley Air Trapping Science',
+        organization: 'UCAR Center for Science Education',
+        type: 'งานวิจัย / สถาบันวิชาการ',
+        description: 'คำอธิบายเชิงวิทยาศาสตร์บรรยากาศว่าเหตุใดหุบเขาแม่น้ำจึงมีความเปราะบางสูงต่อภาวะอุณหภูมิผกผันและการสะสมก๊าซพิษ',
+        url: 'https://scied.ucar.edu/learning-zone/air-quality/air-pollution',
+      },
     ],
   },
   {
@@ -472,6 +949,60 @@ export const CASE_STUDIES: CaseStudy[] = [
     keyLessons: [
       'การวางผังเมืองและแนวกันชนระหว่างอุตสาหกรรมกับชุมชนคือมาตรการทางภูมิศาสตร์ที่สำคัญที่สุด',
       'กระบวนการยุติธรรมที่กล้าหาญสามารถเปลี่ยนโครงสร้างอุตสาหกรรมทั้งประเทศให้หันมารับผิดชอบต่อสังคมได้',
+    ],
+    video: {
+      title: 'วิทยาศาสตร์ของหมอกควันอุตสาหกรรม (The Science of Smog): ก๊าซ SO₂ และบทเรียนการควบคุมมลพิษ',
+      channel: 'TED-Ed (Kim Preshoff)',
+      duration: '5 นาที',
+      youtubeId: 'CdbBwIgq4rs',
+      description: 'ทำความเข้าใจกลไกการเกิดหมอกควันอุตสาหกรรมจากก๊าซซัลเฟอร์ไดออกไซด์และละอองกรดซัลฟิวริก ซึ่งเป็นต้นเหตุของโรคหอบหืดโยกไกจิ พร้อมเรียนรู้ว่ามาตรฐานสิ่งแวดล้อมและเทคโนโลยีบำบัดอากาศช่วยฟื้นฟูเมืองอุตสาหกรรมได้อย่างไร',
+      keyTakeaways: [
+        'เข้าใจผลกระทบของก๊าซ SO₂ จากนิคมปิโตรเคมีต่อหลอดลมของเด็กและผู้สูงอายุในชุมชนใกล้เคียง',
+        'วิเคราะห์บทบาทของระบบลมทะเล (Sea Breeze) ที่พัดควันจากชายฝั่งเข้าสู่เขตโรงเรียนและที่อยู่อาศัย',
+        'เชื่อมโยงบทเรียนคดีโยกไกจิ 1972 สู่หลักความรับผิดร่วมและผังเมืองแนวกันชนสีเขียว',
+      ],
+    },
+    illustrations: [
+      {
+        id: 'yok-ill-1',
+        imageUrl: yokkaichiImg,
+        title: 'นิคมปิโตรเคมีริมอ่าวอิเสะ เมืองโยกไกจิ ทศวรรษ 1960',
+        caption: 'การตั้งโรงกลั่นน้ำมันและนิคมอุตสาหกรรมหนักประชิดชุมชนโดยไร้แนวกันชน ทำให้ลมทะเลพัดพาก๊าซซัลเฟอร์ไดออกไซด์เข้าสู่บ้านเรือนตลอดปี',
+        tag: 'ภาพประกอบประวัติศาสตร์อุตสาหกรรม',
+      },
+      {
+        id: 'yok-ill-2',
+        imageUrl: caseIndustrialRecoveryAnimeImg,
+        title: 'การฟื้นฟูเมืองอุตสาหกรรมด้วยเทคโนโลยีบำบัดก๊าซ (Desulfurization) และแนวกันชนสีเขียว',
+        caption: 'แสดงการปรับโครงสร้างเมืองหลังคำพิพากษาคดีโยกไกจิ ด้วยการติดตั้งระบบกำจัดกำมะถัน พัฒนาพื้นที่สีเขียวกั้นเขตชุมชน และเฝ้าระวังอากาศต่อเนื่อง',
+        tag: 'แผนภาพการจัดการผังเมืองและเทคโนโลยี',
+      },
+    ],
+    academicResources: [
+      {
+        id: 'yok-res-1',
+        title: 'Lessons from Japan’s Pollution Experience & Air Pollution Control Law',
+        organization: 'Ministry of the Environment, Government of Japan',
+        type: 'หน่วยงานรัฐ / ฐานข้อมูล',
+        description: 'เอกสารทางการของกระทรวงสิ่งแวดล้อมญี่ปุ่นว่าด้วยบทเรียนจาก 4 โรคมลพิษสำคัญ (รวมโรคหอบหืดโยกไกจิ) และการพัฒนากฎหมายควบคุมมลพิษทางอากาศ',
+        url: 'https://www.env.go.jp/en/',
+      },
+      {
+        id: 'yok-res-2',
+        title: 'WHO Global Air Quality Guidelines — Industrial SO₂ & Respiratory Health',
+        organization: 'World Health Organization (WHO)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'เกณฑ์มาตรฐานความปลอดภัยด้านก๊าซซัลเฟอร์ไดออกไซด์และหลักฐานทางการแพทย์ว่าด้วยโรคหอบหืดและโรคปอดเรื้อรังจากมลพิษอุตสาหกรรม',
+        url: 'https://www.who.int/publications/i/item/9789240034228',
+      },
+      {
+        id: 'yok-res-3',
+        title: 'Industrial Air Quality Governance & Environmental Justice',
+        organization: 'UN Environment Programme (UNEP)',
+        type: 'องค์กรระหว่างประเทศ',
+        description: 'กรอบนโยบายสากลด้านการกำกับดูแลนิคมอุตสาหกรรม การประเมินผลกระทบสิ่งแวดล้อม (EIA) และสิทธิของชุมชนในการเข้าถึงอากาศสะอาด',
+        url: 'https://www.unep.org/topics/air',
+      },
     ],
   },
 ];

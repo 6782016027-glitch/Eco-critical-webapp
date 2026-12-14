@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { CASE_STUDIES, CaseStudy } from '../data/caseStudies';
 import { sendEcoBotMessage } from '../services/aiService';
-import animeStudentsHeroImg from '../assets/images/anime_thai_students_hero_1796202752634.jpg';
+import ecobotAvatarImg from '../assets/images/ecobot_anime_avatar_1796290704047.jpg';
 interface Message {
   role: 'user' | 'model';
   content: string;
@@ -126,7 +126,11 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
       setMessages((prev) => [...prev, botMsg]);
     } catch (err: unknown) {
       console.error('Chat error:', err);
-      setErrorMsg('เกิดข้อผิดพลาดในการติดต่อ Eco bot กรุณาลองใหม่อีกครั้ง');
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : 'เกิดข้อผิดพลาดในการติดต่อ Eco bot AI กรุณาลองใหม่อีกครั้ง'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -177,9 +181,9 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
         <div className="flex items-center gap-4">
           <div className="relative shrink-0">
             <img
-              src={animeStudentsHeroImg}
-              alt="ภาพอะนิเมะนักเรียนมัธยมไทยร่วมกับ Eco bot"
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover shadow-sm"
+              src={ecobotAvatarImg}
+              alt="อวตารอะนิเมะ Eco bot AI"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover object-top shadow-sm bg-emerald-50"
             />
             <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm ring-2 ring-white">
               <Bot className="w-4 h-4" />
@@ -188,10 +192,10 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Eco bot
+                Eco bot AI
               </h2>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700">
-                AI ผู้ช่วยคิดวิพากษ์สิ่งแวดล้อม
+                ผู้ช่วยคิดวิพากษ์สิ่งแวดล้อม
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
