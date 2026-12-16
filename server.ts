@@ -1,5 +1,5 @@
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -85,7 +85,7 @@ function buildNormalizedContents(
   return normalized;
 }
 
-let primaryQuotaCooldownUntil = 0;
+let secondaryQuotaCooldownUntil = 0;
 
 async function generateWithResilience(
   ai: GoogleGenAI,
@@ -113,9 +113,42 @@ async function generateWithResilience(
     );
   };
 
-  if (Date.now() >= primaryQuotaCooldownUntil) {
+  const callLite = (timeoutMs = 12000) =>
+    ai.models.generateContent({
+      model: 'gemini-3.5-flash-lite',
+      contents,
+      config: {
+        ...(systemInstruction ? { systemInstruction } : {}),
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.MINIMAL,
+        },
+        abortSignal: AbortSignal.timeout(timeoutMs),
+      },
+    });
+
+  let lastError: unknown;
+
+  // Attempt 1 & 2: fast, high-quota gemini-3.5-flash-lite
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await ai.models.generateContent({
+      const response = await callLite(12000);
+      const text = response.text?.trim();
+      if (text) return text;
+    } catch (err) {
+      lastError = err;
+      if (!isTransientOrQuota(err)) {
+        throw err;
+      }
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 250)));
+      }
+    }
+  }
+
+  // Attempt 3: fallback to gemini-4-hydrogen if not in quota/overload cooldown
+  if (Date.now() >= secondaryQuotaCooldownUntil) {
+    try {
+      const fallbackResponse = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents,
         config: {
@@ -123,59 +156,37 @@ async function generateWithResilience(
           thinkingConfig: {
             thinkingLevel: ThinkingLevel.LOW,
           },
-          abortSignal: AbortSignal.timeout(6000),
-        },
-      });
-      const text = response.text?.trim();
-      if (text) return text;
-    } catch (err) {
-      const e = err as { status?: number; name?: string; message?: string };
-      if (e?.status === 429 || String(e?.message || '').includes('RESOURCE_EXHAUSTED')) {
-        primaryQuotaCooldownUntil = Date.now() + 15 * 60 * 1000;
-      } else if (isTransientOrQuota(err)) {
-        primaryQuotaCooldownUntil = Date.now() + 3 * 60 * 1000;
-      }
-      if (!isTransientOrQuota(err)) {
-        throw err;
-      }
-      console.warn(
-        'Primary model gemini-4-hydrogen unavailable, using gemini-3.5-flash-lite:',
-        e?.status || e?.name,
-        String(e?.message || err).slice(0, 140)
-      );
-    }
-  }
-
-  const backoffDelays = [700, 1500];
-  let lastFallbackError: unknown;
-
-  for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
-    try {
-      const fallbackResponse = await ai.models.generateContent({
-        model: 'gemini-3.5-flash-lite',
-        contents,
-        config: {
-          ...(systemInstruction ? { systemInstruction } : {}),
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.MINIMAL,
-          },
-          abortSignal: AbortSignal.timeout(14000),
+          abortSignal: AbortSignal.timeout(8000),
         },
       });
       const text = fallbackResponse.text?.trim();
       if (text) return text;
-    } catch (fbErr) {
-      lastFallbackError = fbErr;
-      if (!isTransientOrQuota(fbErr) || attempt === backoffDelays.length) {
-        throw fbErr;
+    } catch (secErr) {
+      lastError = secErr;
+      const e = secErr as { status?: number; message?: string };
+      if (e?.status === 429 || String(e?.message || '').includes('RESOURCE_EXHAUSTED')) {
+        secondaryQuotaCooldownUntil = Date.now() + 15 * 60 * 1000;
+      } else if (isTransientOrQuota(secErr)) {
+        secondaryQuotaCooldownUntil = Date.now() + 3 * 60 * 1000;
       }
-      const jitter = Math.floor(Math.random() * 250);
-      await new Promise((r) => setTimeout(r, backoffDelays[attempt] + jitter));
+      if (!isTransientOrQuota(secErr)) {
+        throw secErr;
+      }
     }
   }
 
-  if (lastFallbackError) {
-    throw lastFallbackError;
+  // Final attempt: gemini-3.5-flash-lite after brief recovery pause
+  try {
+    await new Promise((r) => setTimeout(r, 900));
+    const finalResponse = await callLite(14000);
+    const text = finalResponse.text?.trim();
+    if (text) return text;
+  } catch (finalErr) {
+    lastError = finalErr;
+  }
+
+  if (lastError) {
+    throw lastError;
   }
   return undefined;
 }
@@ -395,6 +406,21 @@ app.post('/api/ai/test-connection', async (req: Request, res: Response) => {
       latencyMs,
     });
   }
+});
+
+// Ensure Express middleware errors (e.g. malformed JSON body) return JSON instead of HTML 500
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (req.path.startsWith('/api/')) {
+    const status = (err as { status?: number })?.status || 500;
+    res.status(status).json({
+      error:
+        status === 400
+          ? 'รูปแบบข้อมูลคำขอไม่ถูกต้อง กรุณาลองใหม่อีกครั้งค่ะ'
+          : 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อเซิร์ฟเวอร์ AI กรุณาลองใหม่อีกครั้งค่ะ',
+    });
+    return;
+  }
+  next(err);
 });
 
 // Vite Middleware for Development / Static file serving for Production
