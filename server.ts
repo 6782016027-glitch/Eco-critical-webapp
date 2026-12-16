@@ -16,9 +16,25 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(express.json({ limit: '1mb' }));
 
+function resolveGeminiApiKey(): string | null {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GOOGLE_API_KEY,
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+    process.env.API_KEY,
+  ];
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+    if (trimmed && trimmed !== 'MY_GEMINI_API_KEY') {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
     return null;
   }
   return new GoogleGenAI({
@@ -195,9 +211,7 @@ async function generateWithResilience(
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
-    aiConfigured: Boolean(
-      process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'
-    ),
+    aiConfigured: Boolean(resolveGeminiApiKey()),
   });
 });
 
@@ -324,8 +338,8 @@ app.post('/api/ai/test-connection', async (req: Request, res: Response) => {
     const { provider, apiKey, model } = req.body || {};
 
     if (provider === 'gemini') {
-      const keyToUse = apiKey || process.env.GEMINI_API_KEY;
-      if (!keyToUse || keyToUse === 'MY_GEMINI_API_KEY') {
+      const keyToUse = apiKey?.trim() || resolveGeminiApiKey();
+      if (!keyToUse) {
         res.status(400).json({
           success: false,
           message: 'ไม่พบ GEMINI_API_KEY กรุณาตรวจสอบการตั้งค่าใน Settings > Secrets',

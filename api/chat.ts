@@ -128,10 +128,18 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    const apiKey = [
+      process.env.GEMINI_API_KEY,
+      process.env.GOOGLE_API_KEY,
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+      process.env.API_KEY,
+    ]
+      .map((v) => v?.trim())
+      .find((v) => v && v !== 'MY_GEMINI_API_KEY');
+
+    if (!apiKey) {
       res.status(503).json({
-        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบใน Settings > Secrets',
+        error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบใน Settings > Secrets (หรือ Environment Variables บน Vercel)',
       });
       return;
     }
