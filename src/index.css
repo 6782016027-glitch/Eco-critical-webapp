@@ -60,3 +60,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Isolate Leaflet internal z-index layers inside map wrapper */
+.leaflet-map-host {
+  isolation: isolate;
+  z-index: 1;
+}
+
+.leaflet-map-host .leaflet-container {
+  font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: #0f172a;
+}
+
+.leaflet-map-host .leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(4px);
+  border-top-left-radius: 8px;
+}
+

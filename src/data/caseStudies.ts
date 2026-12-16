@@ -84,10 +84,10 @@ export interface CaseStudy {
   academicResources: CaseStudyAcademicResource[];
 }
 
-export const CASE_STUDIES: CaseStudy[] = [
+const RAW_CASE_STUDIES: CaseStudy[] = [
   {
     id: 'london-smog-1952',
-    titleTh: 'มหาหมอกควันลอนดอน ค.ศ. 1952 (The Great Smog)',
+    titleTh: 'โศกนาฏกรรมหมอกควันมฤตยูแห่งกรุงลอนดอน ค.ศ. 1952 (Great Smog 1952)',
     titleEn: 'The Great Smog of London',
     location: 'กรุงลอนดอน',
     country: 'สหราชอาณาจักร',
@@ -189,7 +189,7 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'northern-thailand-haze',
-    titleTh: 'วิกฤตฝุ่นควันและไฟป่าภาคเหนือตอนบนของไทย',
+    titleTh: 'วิกฤตหมอกควันและฝุ่น PM2.5 ข้ามพรมแดนในภาคเหนือของไทย',
     titleEn: 'Northern Thailand Seasonal Haze & Biomass Burning',
     location: 'เชียงใหม่, ลำพูน, เชียงราย, แม่ฮ่องสอน, น่าน',
     country: 'ประเทศไทย',
@@ -501,7 +501,7 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'beijing-airpocalypse',
-    titleTh: 'ปักกิ่ง "Airpocalypse" และสงครามต่อสู้มลพิษของจีน',
+    titleTh: 'วิกฤตหมอกควันพิษแห่งกรุงปักกิ่ง และการปฏิรูปอากาศสะอาดของจีน',
     titleEn: 'Beijing Airpocalypse & War on Pollution',
     location: 'กรุงปักกิ่งและมณฑลเหอเป่ย์',
     country: 'สาธารณรัฐประชาชนจีน',
@@ -705,7 +705,7 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'asean-peatland-haze',
-    titleTh: 'ไฟป่าพรุและหมอกควันข้ามพรมแดนเอเชียตะวันออกเฉียงใต้',
+    titleTh: 'วิกฤตหมอกควันไฟป่าข้ามพรมแดนในอาเซียน',
     titleEn: 'Southeast Asian Transboundary Peatland Haze',
     location: 'เกาะสุมาตราและกาลีมันตัน (อินโดนีเซีย) ส่งผลถึงสิงคโปร์ มาเลเซีย และภาคใต้ของไทย',
     country: 'อินโดนีเซีย / มาเลเซีย / สิงคโปร์ / ไทย',
@@ -1006,6 +1006,24 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
 ];
+
+const CASE_STUDY_ORDER = [
+  'northern-thailand-haze',
+  'beijing-airpocalypse',
+  'asean-peatland-haze',
+  'london-smog-1952',
+  'bangkok-urban-pm25',
+  'mae-moh-lampang-so2',
+  'la-photochemical-smog',
+  'donora-smog-1948',
+  'yokkaichi-asthma-japan',
+];
+
+export const CASE_STUDIES: CaseStudy[] = [...RAW_CASE_STUDIES].sort((a, b) => {
+  const idxA = CASE_STUDY_ORDER.indexOf(a.id);
+  const idxB = CASE_STUDY_ORDER.indexOf(b.id);
+  return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+});
 
 export interface ParticleSizeItem {
   id: string;

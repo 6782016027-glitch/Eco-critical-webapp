@@ -1,407 +1,829 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { CASE_STUDIES, CaseStudy } from '../data/caseStudies';
-import { MapPin, Globe, ExternalLink, Mountain, Wind, Flame, AlertCircle } from 'lucide-react';
+import {
+  MapPin,
+  Globe,
+  ExternalLink,
+  Mountain,
+  Flame,
+  Satellite,
+  Layers,
+  Crosshair,
+  Activity,
+  Radio,
+  ShieldCheck,
+  Navigation,
+} from 'lucide-react';
 
 interface InteractiveMapProps {
   onSelectCaseStudy: (caseStudy: CaseStudy) => void;
 }
 
+type BaseMapLayer = 'satellite' | 'terrain' | 'nasa_true';
+
+interface LiveAirQualityData {
+  pm2_5: number | null;
+  pm10: number | null;
+  us_aqi: number | null;
+  sulphur_dioxide: number | null;
+  nitrogen_dioxide: number | null;
+  time: string | null;
+}
+
+interface MonitoringAgency {
+  id: string;
+  name: string;
+  org: string;
+  description: string;
+  url: string;
+  badge: string;
+  regions: Array<'thailand' | 'asia' | 'europe' | 'americas'>;
+}
+
+const MONITORING_AGENCIES: MonitoringAgency[] = [
+  {
+    id: 'gistda-fire',
+    name: 'GISTDA Fire (จุดความร้อนไทย-ลุ่มน้ำโขง)',
+    org: 'สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ',
+    description: 'แผนที่จุดความร้อนจากดาวเทียม MODIS/VIIRS และพื้นที่เผาไหม้แบบรายวัน',
+    url: 'https://fire.gistda.or.th',
+    badge: 'ดาวเทียมไทย',
+    regions: ['thailand', 'asia'],
+  },
+  {
+    id: 'nasa-firms',
+    name: 'NASA FIRMS (Active Fire Map)',
+    org: 'NASA Earthdata',
+    description: 'ระบบติดตามจุดความร้อนและไฟป่าความละเอียด 375 เมตร ครอบคลุมทั่วโลก',
+    url: 'https://firms.modaps.eosdis.nasa.gov/map/',
+    badge: 'ดาวเทียมโลก',
+    regions: ['thailand', 'asia', 'europe', 'americas'],
+  },
+  {
+    id: 'air4thai',
+    name: 'Air4Thai (คุณภาพอากาศประเทศไทย)',
+    org: 'กรมควบคุมมลพิษ (PCD)',
+    description: 'ค่าตรวจวัด PM2.5, PM10, SO₂, NO₂ และดัชนี AQI จากสถานีภาครัฐ',
+    url: 'https://air4thai.pcd.go.th',
+    badge: 'สถานีตรวจวัดไทย',
+    regions: ['thailand'],
+  },
+  {
+    id: 'dustboy',
+    name: 'CMU CCDC DustBoy',
+    org: 'มหาวิทยาลัยเชียงใหม่',
+    description: 'เครือข่ายเซนเซอร์ตรวจวัดฝุ่น PM2.5 รายชั่วโมงในภาคเหนือและทั่วไทย',
+    url: 'https://www.cmuccdc.org',
+    badge: 'วิชาการภาคเหนือ',
+    regions: ['thailand'],
+  },
+  {
+    id: 'asmc-asean',
+    name: 'ASMC ASEAN Haze Monitor',
+    org: 'ASEAN Specialised Meteorological Centre',
+    description: 'เฝ้าระวังหมอกควันข้ามพรมแดน จุดความร้อน และทิศทางลมมรสุมอาเซียน',
+    url: 'https://asmc.asean.org',
+    badge: 'อาเซียน',
+    regions: ['thailand', 'asia'],
+  },
+  {
+    id: 'waqi-global',
+    name: 'WAQI / AQICN World Air Quality',
+    org: 'World Air Quality Index Project',
+    description: 'แผนที่ดัชนีคุณภาพอากาศเรียลไทม์จากสถานีตรวจวัดมาตรฐานทั่วโลก',
+    url: 'https://waqi.info',
+    badge: 'เครือข่ายโลก',
+    regions: ['thailand', 'asia', 'europe', 'americas'],
+  },
+];
+
+function getRecentGibsDate(daysAgo = 2): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  return d.toISOString().split('T')[0];
+}
+
+function getMarkerTheme(type: CaseStudy['type']) {
+  switch (type) {
+    case 'agricultural':
+    case 'transboundary':
+      return {
+        hex: '#e11d48',
+        ring: 'rgba(225, 29, 72, 0.28)',
+        label: 'ไฟป่า / ชีวมวล / ข้ามแดน',
+      };
+    case 'industrial':
+      return {
+        hex: '#059669',
+        ring: 'rgba(5, 150, 105, 0.28)',
+        label: 'อุตสาหกรรม / ถ่านหิน',
+      };
+    case 'urban':
+    default:
+      return {
+        hex: '#d97706',
+        ring: 'rgba(217, 119, 6, 0.28)',
+        label: 'ไอเสียเมือง / โฟโตเคมิคัล',
+      };
+  }
+}
+
+function getAqiBadgeStyle(aqi: number | null) {
+  if (aqi === null) return { bg: 'bg-slate-100 text-slate-600', text: 'ไม่มีข้อมูล' };
+  if (aqi <= 50) return { bg: 'bg-emerald-100 text-emerald-800', text: 'ดี (Good)' };
+  if (aqi <= 100) return { bg: 'bg-amber-100 text-amber-800', text: 'ปานกลาง (Moderate)' };
+  if (aqi <= 150) return { bg: 'bg-orange-100 text-orange-800', text: 'เริ่มมีผลต่อกลุ่มเสี่ยง' };
+  return { bg: 'bg-rose-100 text-rose-800', text: 'ส่งผลกระทบต่อสุขภาพ' };
+}
+
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({ onSelectCaseStudy }) => {
-  const [selectedPin, setSelectedPin] = useState<CaseStudy | null>(CASE_STUDIES[1]); // Default Northern Thailand
-  const [mapScope, setMapScope] = useState<'world' | 'thailand'>('thailand');
+  const [selectedPin, setSelectedPin] = useState<CaseStudy>(CASE_STUDIES[0]);
+  const [mapScope, setMapScope] = useState<'asia' | 'world'>('asia');
+  const [baseLayer, setBaseLayer] = useState<BaseMapLayer>('satellite');
+  const [showHotspots, setShowHotspots] = useState<boolean>(true);
+  const [showBasinZones, setShowBasinZones] = useState<boolean>(true);
+
+  const [liveAqi, setLiveAqi] = useState<LiveAirQualityData | null>(null);
+  const [aqiLoading, setAqiLoading] = useState<boolean>(false);
+  const [aqiError, setAqiError] = useState<boolean>(false);
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const baseTileGroupRef = useRef<L.LayerGroup | null>(null);
+  const hotspotLayerRef = useRef<L.TileLayer | null>(null);
+  const basinLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const markerMapRef = useRef<Map<string, L.Marker>>(new Map());
+
+  const gibsDate = getRecentGibsDate(2);
+
+  // Initialize Leaflet Map once
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: [21.5, 104.5],
+      zoom: 4,
+      minZoom: 2,
+      maxZoom: 16,
+      worldCopyJump: true,
+      zoomControl: true,
+    });
+
+    const baseTileGroup = L.layerGroup().addTo(map);
+    const basinLayerGroup = L.layerGroup().addTo(map);
+
+    mapRef.current = map;
+    baseTileGroupRef.current = baseTileGroup;
+    basinLayerGroupRef.current = basinLayerGroup;
+
+    // Force correct container sizing after mount
+    const resizeTimer = setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+
+    return () => {
+      clearTimeout(resizeTimer);
+      map.remove();
+      mapRef.current = null;
+      baseTileGroupRef.current = null;
+      hotspotLayerRef.current = null;
+      basinLayerGroupRef.current = null;
+      markerMapRef.current.clear();
+    };
+  }, []);
+
+  // Update Base Geography / Satellite Layer
+  useEffect(() => {
+    const baseGroup = baseTileGroupRef.current;
+    if (!baseGroup) return;
+
+    baseGroup.clearLayers();
+
+    if (baseLayer === 'satellite') {
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 17,
+          attribution: 'Tiles &copy; Esri &mdash; Earthstar Geographics',
+        }
+      ).addTo(baseGroup);
+
+      L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 17,
+          opacity: 0.85,
+        }
+      ).addTo(baseGroup);
+    } else if (baseLayer === 'terrain') {
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 17,
+          attribution: 'Tiles &copy; Esri &mdash; Physical Topographic Relief',
+        }
+      ).addTo(baseGroup);
+    } else {
+      // Base world imagery underneath for zoom levels > 9
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 17,
+          opacity: 0.35,
+        }
+      ).addTo(baseGroup);
+
+      // NASA GIBS MODIS Terra True Color Daily Global Satellite Layer
+      L.tileLayer(
+        `https://gibs-{s}.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${gibsDate}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,
+        {
+          subdomains: 'abc',
+          tileSize: 256,
+          maxNativeZoom: 9,
+          maxZoom: 16,
+          minZoom: 1,
+          attribution: `NASA GIBS MODIS Terra (${gibsDate})`,
+        }
+      ).addTo(baseGroup);
+    }
+  }, [baseLayer, gibsDate]);
+
+  // Toggle NASA GIBS VIIRS 375m Thermal Anomalies / Active Fires Satellite Overlay
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (hotspotLayerRef.current) {
+      map.removeLayer(hotspotLayerRef.current);
+      hotspotLayerRef.current = null;
+    }
+
+    if (showHotspots) {
+      const viirsLayer = L.tileLayer(
+        `https://gibs-{s}.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_Thermal_Anomalies_375m_All/default/${gibsDate}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png`,
+        {
+          subdomains: 'abc',
+          tileSize: 256,
+          maxNativeZoom: 9,
+          maxZoom: 16,
+          minZoom: 1,
+          opacity: 0.95,
+          zIndex: 450,
+          attribution: `NASA VIIRS 375m Hotspots (${gibsDate})`,
+        }
+      );
+      viirsLayer.addTo(map);
+      hotspotLayerRef.current = viirsLayer;
+    }
+  }, [showHotspots, gibsDate]);
+
+  // Render Case Study Markers & Physical Basin Dispersion Zones
+  useEffect(() => {
+    const map = mapRef.current;
+    const basinGroup = basinLayerGroupRef.current;
+    if (!map || !basinGroup) return;
+
+    // Clear old markers & basin circles
+    markerMapRef.current.forEach((m) => map.removeLayer(m));
+    markerMapRef.current.clear();
+    basinGroup.clearLayers();
+
+    CASE_STUDIES.forEach((item, index) => {
+      const caseNum = index + 1;
+      const isSelected = selectedPin?.id === item.id;
+      const theme = getMarkerTheme(item.type);
+
+      if (showBasinZones) {
+        const radiusMeters =
+          item.type === 'transboundary'
+            ? 260000
+            : item.type === 'agricultural'
+            ? 110000
+            : 55000;
+        L.circle([item.coordinates.lat, item.coordinates.lng], {
+          radius: radiusMeters,
+          color: theme.hex,
+          weight: isSelected ? 2 : 1.2,
+          opacity: isSelected ? 0.85 : 0.45,
+          fillColor: theme.hex,
+          fillOpacity: isSelected ? 0.22 : 0.09,
+          dashArray: item.isOngoing ? undefined : '5 5',
+        }).addTo(basinGroup);
+      }
+
+      const iconHtml = `
+        <div style="
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: ${isSelected ? 36 : 30}px;
+          height: ${isSelected ? 36 : 30}px;
+          border-radius: 9999px;
+          background: ${isSelected ? theme.hex : '#ffffff'};
+          color: ${isSelected ? '#ffffff' : theme.hex};
+          border: 2.5px solid ${isSelected ? '#ffffff' : theme.hex};
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35)${
+            isSelected ? `, 0 0 0 6px ${theme.ring}` : ''
+          };
+          font-weight: 800;
+          font-size: ${isSelected ? 14 : 12}px;
+          cursor: pointer;
+          transition: transform 0.18s ease;
+        ">
+          ${caseNum}
+        </div>
+      `;
+
+      const customIcon = L.divIcon({
+        html: iconHtml,
+        className: 'custom-ecocritical-pin',
+        iconSize: [isSelected ? 36 : 30, isSelected ? 36 : 30],
+        iconAnchor: [isSelected ? 18 : 15, isSelected ? 18 : 15],
+      });
+
+      const marker = L.marker([item.coordinates.lat, item.coordinates.lng], {
+        icon: customIcon,
+        zIndexOffset: isSelected ? 900 : 100,
+      }).addTo(map);
+
+      marker.bindTooltip(
+        `<div style="font-family: Prompt, sans-serif; font-size: 12px; line-height: 1.35;">
+          <strong style="color:#065f46;">กรณีที่ ${caseNum}: ${item.location}</strong><br/>
+          <span style="color:#475569;">${item.titleTh}</span>
+        </div>`,
+        { direction: 'top', offset: [0, -14] }
+      );
+
+      marker.on('click', () => {
+        setSelectedPin(item);
+        map.flyTo([item.coordinates.lat, item.coordinates.lng], Math.max(map.getZoom(), 6), {
+          duration: 0.75,
+        });
+      });
+
+      markerMapRef.current.set(item.id, marker);
+    });
+  }, [selectedPin, showBasinZones]);
+
+  // Fetch Live Air Quality Telemetry (Open-Meteo Copernicus CAMS) for selected real coordinate
+  useEffect(() => {
+    if (!selectedPin) return;
+    const controller = new AbortController();
+
+    async function fetchLiveAirQuality() {
+      setAqiLoading(true);
+      setAqiError(false);
+      try {
+        const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${selectedPin.coordinates.lat}&longitude=${selectedPin.coordinates.lng}&current=pm2_5,pm10,us_aqi,sulphur_dioxide,nitrogen_dioxide`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error('Air quality fetch failed');
+        const json = await res.json();
+        const cur = json?.current;
+        setLiveAqi({
+          pm2_5: typeof cur?.pm2_5 === 'number' ? cur.pm2_5 : null,
+          pm10: typeof cur?.pm10 === 'number' ? cur.pm10 : null,
+          us_aqi: typeof cur?.us_aqi === 'number' ? cur.us_aqi : null,
+          sulphur_dioxide: typeof cur?.sulphur_dioxide === 'number' ? cur.sulphur_dioxide : null,
+          nitrogen_dioxide: typeof cur?.nitrogen_dioxide === 'number' ? cur.nitrogen_dioxide : null,
+          time: typeof cur?.time === 'string' ? cur.time : null,
+        });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setAqiError(true);
+          setLiveAqi(null);
+        }
+      } finally {
+        setAqiLoading(false);
+      }
+    }
+
+    fetchLiveAirQuality();
+    return () => controller.abort();
+  }, [selectedPin]);
+
+  const handleScopeChange = useCallback((scope: 'asia' | 'world') => {
+    setMapScope(scope);
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (scope === 'asia') {
+      map.flyTo([20.5, 105.0], 4, { duration: 0.9 });
+    } else {
+      map.flyTo([26.0, 22.0], 2, { duration: 0.9 });
+    }
+  }, []);
+
+  const handleJumpToCase = useCallback((item: CaseStudy) => {
+    setSelectedPin(item);
+    const map = mapRef.current;
+    if (!map) return;
+    const targetZoom = item.type === 'transboundary' ? 5 : 8;
+    map.flyTo([item.coordinates.lat, item.coordinates.lng], targetZoom, { duration: 0.9 });
+  }, []);
+
+  const selectedCaseNumber =
+    CASE_STUDIES.findIndex((c) => c.id === selectedPin?.id) + 1 || 1;
+  const aqiBadge = getAqiBadgeStyle(liveAqi?.us_aqi ?? null);
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs">
-      {/* Map Control Bar - Soothing Green & Sky */}
-      <div className="p-4 bg-gradient-to-r from-emerald-50/70 via-teal-50/50 to-sky-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Globe className="w-5 h-5 text-emerald-600" />
-          <h3 className="text-base font-bold text-slate-800">
-            แผนที่ภูมิศาสตร์กรณีศึกษามลพิษทางอากาศ (Geographical Hotspots)
-          </h3>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200 font-medium">
-            พิกัดมลพิษในอดีตและปัจจุบัน
-          </span>
+    <div className="edtech-card rounded-3xl overflow-hidden bg-white">
+      {/* Header Control Bar */}
+      <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-50/80 via-teal-50/50 to-sky-50/75 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <Globe className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+              แผนที่ภูมิศาสตร์กรณีศึกษามลพิษทางอากาศ (Geographical Hotspots)
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              พิกัดจริงอ้างอิงภูมิประเทศและภาพถ่ายดาวเทียม พร้อมชั้นข้อมูลจุดความร้อน NASA VIIRS และข้อมูลอากาศปัจจุบัน
+            </p>
+          </div>
         </div>
 
-        {/* Scope Toggle */}
-        <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 text-xs shadow-2xs">
+        {/* Regional Scope Toggle */}
+        <div className="flex items-center bg-white p-1 rounded-2xl shadow-2xs text-xs gap-1">
           <button
-            onClick={() => setMapScope('thailand')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-              mapScope === 'thailand'
-                ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                : 'text-slate-600 hover:text-emerald-700'
+            type="button"
+            onClick={() => handleScopeChange('asia')}
+            className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              mapScope === 'asia'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
             }`}
           >
-            🇹🇭 มุมมองประเทศไทย & อาเซียน
+            🇹🇭 เอเชีย & อาเซียน
           </button>
           <button
-            onClick={() => setMapScope('world')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+            type="button"
+            onClick={() => handleScopeChange('world')}
+            className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
               mapScope === 'world'
-                ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                : 'text-slate-600 hover:text-emerald-700'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
             }`}
           >
-            🌍 มุมมองทั่วโลก (Global Cases)
+            🌍 แผนที่โลก (9 พิกัด)
           </button>
         </div>
       </div>
 
-      {/* Map Viewport Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 min-h-[480px]">
-        {/* Visual Map Canvas - Clean cartography style */}
-        <div className="lg:col-span-8 bg-gradient-to-b from-[#f0f9ff] via-[#f4fbf7] to-[#ecfdf5] p-6 relative flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 overflow-hidden">
-          {/* Subtle grid pattern */}
-          <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0ea5e9" strokeWidth="0.5" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#light-grid)" />
-            </svg>
+      {/* Satellite Layer Switcher & Quick Case Navigator */}
+      <div className="px-4 sm:px-5 py-3 bg-slate-50/80 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        {/* Base Layer & Overlays */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-bold text-slate-600 mr-1">
+            <Layers className="w-3.5 h-3.5 text-emerald-600" />
+            <span>ชั้นข้อมูลภาพโลก:</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setBaseLayer('satellite')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              baseLayer === 'satellite'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-white text-slate-700 hover:bg-slate-100 shadow-2xs'
+            }`}
+          >
+            <Satellite className="w-3.5 h-3.5" />
+            <span>ดาวเทียมความละเอียดสูง</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBaseLayer('terrain')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              baseLayer === 'terrain'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'bg-white text-slate-700 hover:bg-slate-100 shadow-2xs'
+            }`}
+          >
+            <Mountain className="w-3.5 h-3.5" />
+            <span>ภูมิประเทศกายภาพ (แอ่ง/ภูเขา)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBaseLayer('nasa_true')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              baseLayer === 'nasa_true'
+                ? 'bg-sky-700 text-white shadow-xs'
+                : 'bg-white text-slate-700 hover:bg-slate-100 shadow-2xs'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>NASA MODIS True Color</span>
+          </button>
+
+          <div className="h-4 w-px bg-slate-200 hidden sm:block mx-0.5" />
+
+          {/* NASA VIIRS Hotspots Overlay Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowHotspots((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              showHotspots
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 shadow-2xs'
+            }`}
+            title={`แสดงจุดความร้อนดาวเทียม NASA VIIRS 375m (${gibsDate})`}
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>จุดความร้อนดาวเทียม (NASA VIIRS)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowBasinZones((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              showBasinZones
+                ? 'bg-teal-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-teal-50 shadow-2xs'
+            }`}
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>ขอบเขตแอ่ง/การฟุ้งกระจาย</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Case Number Quick-Jump Strip (1-9 matching exact order) */}
+      <div className="px-4 sm:px-5 py-2.5 bg-white border-b border-slate-100 flex items-center gap-2 overflow-x-auto text-xs">
+        <span className="font-bold text-slate-500 shrink-0 inline-flex items-center gap-1">
+          <Navigation className="w-3.5 h-3.5 text-emerald-600" />
+          <span>บินไปพิกัดกรณีที่:</span>
+        </span>
+        {CASE_STUDIES.map((c, idx) => {
+          const num = idx + 1;
+          const active = selectedPin?.id === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => handleJumpToCase(c)}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                active
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800'
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-extrabold ${
+                  active ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {num}
+              </span>
+              <span className="truncate max-w-[140px]">
+                {c.id === 'northern-thailand-haze'
+                  ? 'ภาคเหนือไทย'
+                  : c.id === 'beijing-airpocalypse'
+                  ? 'ปักกิ่ง จีน'
+                  : c.id === 'asean-peatland-haze'
+                  ? 'อาเซียน'
+                  : c.id === 'london-smog-1952'
+                  ? 'ลอนดอน 1952'
+                  : c.location.split(' ')[0]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Map Viewport + Details Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: Real-World Interactive Leaflet Map */}
+        <div className="lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-100">
+          <div className="leaflet-map-host relative w-full h-[430px] sm:h-[490px]">
+            <div ref={mapContainerRef} className="w-full h-full" />
+
+            {/* Floating Satellite Legend Badge */}
+            <div className="absolute bottom-3 left-3 z-[500] max-w-[92%] bg-white/92 backdrop-blur-md px-3 py-2 rounded-2xl shadow-md flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
+                <span>ไฟป่า / ชีวมวล / ข้ามแดน</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                <span>อุตสาหกรรม / ถ่านหิน</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
+                <span>ไอเสียเมือง / โฟโตเคมิคัล</span>
+              </span>
+              {showHotspots && (
+                <span className="inline-flex items-center gap-1 text-rose-700 font-bold">
+                  <Flame className="w-3 h-3 fill-rose-500 text-rose-600" />
+                  <span>จุดสีส้ม/แดง = จุดความร้อน NASA VIIRS ({gibsDate})</span>
+                </span>
+              )}
+            </div>
           </div>
 
-          {mapScope === 'thailand' ? (
-            /* Thailand & Southeast Asia Schematic Map - Clean Cartography */
-            <div className="relative w-full max-w-[500px] h-[420px] flex items-center justify-center">
-              <svg viewBox="0 0 400 500" className="w-full h-full drop-shadow-sm">
-                {/* Neighboring regions */}
-                <path
-                  d="M 50,80 Q 150,50 250,90 T 350,140 L 370,300 L 250,280 L 100,240 Z"
-                  fill="#e2e8f0"
-                  fillOpacity="0.5"
-                  stroke="#cbd5e1"
-                  strokeWidth="1"
-                  strokeDasharray="4 4"
-                />
-                <text x="70" y="60" fill="#64748b" fontSize="11" fontWeight="bold">เมียนมา (Myanmar)</text>
-                <text x="280" y="110" fill="#64748b" fontSize="11" fontWeight="bold">สปป.ลาว (Laos)</text>
-                <text x="270" y="270" fill="#64748b" fontSize="11" fontWeight="bold">กัมพูชา</text>
-
-                {/* Mountain Ridge Lines */}
-                <path
-                  d="M 110,60 Q 130,120 120,180"
-                  stroke="#059669"
-                  strokeWidth="3"
-                  strokeDasharray="2 3"
-                  fill="none"
-                  opacity="0.8"
-                />
-                <path
-                  d="M 160,70 Q 180,130 170,190"
-                  stroke="#059669"
-                  strokeWidth="3"
-                  strokeDasharray="2 3"
-                  fill="none"
-                  opacity="0.8"
-                />
-                <text x="60" y="140" fill="#047857" fontSize="9" fontWeight="bold">ทิวเขาถนนธงชัย</text>
-
-                {/* Thailand Land Boundary - Soft Mint */}
-                <path
-                  d="M 120,70 Q 180,60 220,90 Q 230,140 210,180 Q 270,180 300,220 Q 280,260 220,260 Q 190,260 175,280 Q 160,330 165,400 Q 150,440 145,470 L 160,490 L 140,490 Q 130,440 140,380 Q 145,300 135,260 Q 110,240 100,180 Q 110,120 120,70 Z"
-                  fill="#d1fae5"
-                  stroke="#059669"
-                  strokeWidth="2"
-                />
-
-                {/* Wind Vectors Overlay */}
-                <g className="animate-pulse opacity-80">
-                  <path d="M 60,190 Q 100,160 130,130" fill="none" stroke="#e11d48" strokeWidth="2.5" />
-                  <text x="35" y="210" fill="#e11d48" fontSize="9" fontWeight="bold">ลมพัดพาควันข้ามแดน</text>
-                </g>
-
-                {/* Gulf of Thailand */}
-                <text x="180" y="340" fill="#0284c7" fontSize="12" fontWeight="600" opacity="0.8">อ่าวไทย (Gulf of Thailand)</text>
-              </svg>
-
-              {/* Pin 1: Northern Thailand */}
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[1])}
-                className="absolute top-[18%] left-[34%] group cursor-pointer focus:outline-none"
-              >
-                <div className="relative flex items-center justify-center">
-                  <span className="absolute w-8 h-8 rounded-full bg-rose-400/30 animate-ping" />
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-transform group-hover:scale-125 ${
-                    selectedPin?.id === 'northern-thailand-haze'
-                      ? 'bg-rose-500 border-white text-white shadow-md'
-                      : 'bg-white border-rose-500 text-rose-600'
-                  }`}>
-                    <Flame className="w-4 h-4" />
-                  </div>
-                  <span className="absolute left-9 bg-white text-slate-800 font-bold text-[11px] px-2 py-0.5 rounded-lg border border-slate-200 whitespace-nowrap shadow-xs">
-                    ภาคเหนือ (แอ่งเชียงใหม่)
-                  </span>
-                </div>
-              </button>
-
-              {/* Pin 2: Mae Moh Lampang */}
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[3])}
-                className="absolute top-[28%] left-[42%] group cursor-pointer focus:outline-none"
-              >
-                <div className="relative flex items-center justify-center">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-transform group-hover:scale-125 ${
-                    selectedPin?.id === 'mae-moh-lampang-so2'
-                      ? 'bg-emerald-600 border-white text-white shadow-md'
-                      : 'bg-white border-emerald-600 text-emerald-700'
-                  }`}>
-                    <Mountain className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="absolute left-8 bg-white text-slate-800 font-bold text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 whitespace-nowrap shadow-xs">
-                    แม่เมาะ จ.ลำปาง
-                  </span>
-                </div>
-              </button>
-
-              {/* Pin 3: Bangkok PM2.5 */}
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[5])}
-                className="absolute top-[52%] left-[41%] group cursor-pointer focus:outline-none"
-              >
-                <div className="relative flex items-center justify-center">
-                  <span className="absolute w-7 h-7 rounded-full bg-amber-400/30 animate-ping" />
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-transform group-hover:scale-125 ${
-                    selectedPin?.id === 'bangkok-urban-pm25'
-                      ? 'bg-amber-500 border-white text-white shadow-md'
-                      : 'bg-white border-amber-500 text-amber-700'
-                  }`}>
-                    <MapPin className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="absolute left-8 bg-white text-slate-800 font-bold text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 whitespace-nowrap shadow-xs">
-                    กรุงเทพมหานคร & ปริมณฑล
-                  </span>
-                </div>
-              </button>
-
-              {/* Pin 4: ASEAN Transboundary (Sumatra / Borneo) */}
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[6])}
-                className="absolute bottom-[4%] right-[10%] group cursor-pointer focus:outline-none"
-              >
-                <div className="relative flex items-center justify-center">
-                  <span className="absolute w-7 h-7 rounded-full bg-red-500/30 animate-ping" />
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-transform group-hover:scale-125 ${
-                    selectedPin?.id === 'asean-peatland-haze'
-                      ? 'bg-red-500 border-white text-white shadow-md'
-                      : 'bg-white border-red-500 text-red-600'
-                  }`}>
-                    <Wind className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="absolute right-8 bg-white text-slate-800 font-bold text-[10px] px-2 py-0.5 rounded-lg border border-slate-200 whitespace-nowrap shadow-xs">
-                    ไฟป่าพรุอาเซียน (สุมาตรา-กาลีมันตัน)
-                  </span>
-                </div>
-              </button>
-            </div>
-          ) : (
-            /* World Overview Schematic Map - Calm Cartography */
-            <div className="relative w-full max-w-[620px] h-[400px] flex items-center justify-center">
-              <svg viewBox="0 0 800 450" className="w-full h-full opacity-70">
-                <path d="M 120,80 Q 200,60 220,120 Q 180,180 120,150 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="140" y="110" fill="#475569" fontSize="13" fontWeight="600">อเมริกาเหนือ</text>
-
-                <path d="M 180,220 Q 240,240 220,340 Q 170,300 180,220 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="180" y="270" fill="#475569" fontSize="13" fontWeight="600">อเมริกาใต้</text>
-
-                <path d="M 370,70 Q 430,70 420,130 Q 360,140 370,70 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="375" y="100" fill="#475569" fontSize="13" fontWeight="600">ยุโรป</text>
-
-                <path d="M 370,160 Q 470,170 450,290 Q 360,260 370,160 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="390" y="220" fill="#475569" fontSize="13" fontWeight="600">แอฟริกา</text>
-
-                <path d="M 460,70 Q 720,60 700,200 Q 550,220 460,140 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="560" y="120" fill="#475569" fontSize="15" fontWeight="600">เอเชีย</text>
-
-                <path d="M 640,280 Q 740,270 710,360 Q 630,340 640,280 Z" fill="#d1fae5" stroke="#94a3b8" />
-                <text x="650" y="320" fill="#475569" fontSize="13" fontWeight="600">ออสเตรเลีย</text>
-              </svg>
-
-              {/* Pins for global cases */}
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[0])}
-                className="absolute top-[22%] left-[47%] group cursor-pointer"
-                title="The Great Smog of London 1952"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'london-smog-1952' ? 'bg-amber-500 text-white border-white ring-2 ring-amber-400' : 'bg-white text-amber-600 border-amber-400'
-                }`}>
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800 block mt-1 shadow-2xs font-medium">ลอนดอน 1952</span>
-              </button>
-
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[2])}
-                className="absolute top-[26%] left-[16%] group cursor-pointer"
-                title="Los Angeles Smog"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'la-photochemical-smog' ? 'bg-sky-500 text-white border-white ring-2 ring-sky-400' : 'bg-white text-sky-600 border-sky-400'
-                }`}>
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800 block mt-1 shadow-2xs font-medium">ลอสแอนเจลิส</span>
-              </button>
-
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[7])}
-                className="absolute top-[24%] left-[24%] group cursor-pointer"
-                title="Donora Smog 1948"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'donora-smog-1948' ? 'bg-slate-700 text-white border-white' : 'bg-white text-slate-700 border-slate-400'
-                }`}>
-                  <MapPin className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800 block mt-1 shadow-2xs font-medium">โดโนรา 1948</span>
-              </button>
-
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[4])}
-                className="absolute top-[27%] right-[24%] group cursor-pointer"
-                title="Beijing Airpocalypse"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'beijing-airpocalypse' ? 'bg-purple-600 text-white border-white ring-2 ring-purple-400' : 'bg-white text-purple-700 border-purple-400'
-                }`}>
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800 block mt-1 shadow-2xs font-medium">ปักกิ่ง</span>
-              </button>
-
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[8])}
-                className="absolute top-[31%] right-[16%] group cursor-pointer"
-                title="Yokkaichi Asthma"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'yokkaichi-asthma-japan' ? 'bg-teal-600 text-white border-white' : 'bg-white text-teal-700 border-teal-400'
-                }`}>
-                  <MapPin className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800 block mt-1 shadow-2xs font-medium">โยกไกจิ ญี่ปุ่น</span>
-              </button>
-
-              <button
-                onClick={() => setSelectedPin(CASE_STUDIES[1])}
-                className="absolute top-[48%] right-[28%] group cursor-pointer"
-                title="Northern Thailand & Bangkok"
-              >
-                <div className={`p-1.5 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  selectedPin?.id === 'northern-thailand-haze' ? 'bg-rose-500 text-white border-white ring-2 ring-rose-400' : 'bg-white text-rose-600 border-rose-500'
-                }`}>
-                  <Flame className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-rose-700 block mt-1 font-bold shadow-2xs">ไทย (ภาคเหนือ & กทม.)</span>
-              </button>
-            </div>
-          )}
-
-          {/* Map bottom legend */}
-          <div className="w-full flex flex-wrap items-center justify-between text-[11px] text-slate-500 pt-3 border-t border-slate-200 gap-2 mt-2">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> มลพิษชีวมวล/ไฟป่า
-              </span>
-              <span className="flex items-center gap-1 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> อุตสาหกรรม/โรงไฟฟ้า
-              </span>
-              <span className="flex items-center gap-1 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> ไอเสียเมือง/โอโซน
+          {/* Trusted Real-Time Monitoring Agencies Footer inside Map Column */}
+          <div className="p-4 sm:p-5 bg-slate-50/75 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>แหล่งข้อมูลจุดความร้อนและระบบเฝ้าระวังสถานการณ์มลพิษทางการ</span>
+              </div>
+              <span className="text-[11px] text-slate-500">
+                คลิกเพื่อเปิดเว็บไซต์ติดตามข้อมูลดาวเทียมและสถานีตรวจวัดจริง
               </span>
             </div>
-            <span className="text-slate-400 italic">
-              คลิกที่หมุดบนแผนที่เพื่อดูข้อมูลทางภูมิศาสตร์
-            </span>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+              {MONITORING_AGENCIES.map((agency) => {
+                const isRelevant = selectedPin
+                  ? agency.regions.includes(selectedPin.region)
+                  : false;
+                return (
+                  <a
+                    key={agency.id}
+                    href={agency.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`group p-3 rounded-2xl bg-white transition-all flex flex-col justify-between gap-1.5 shadow-2xs hover:shadow-md ${
+                      isRelevant ? 'ring-1 ring-emerald-300/80' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${
+                          isRelevant
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {agency.badge}
+                      </span>
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                        {agency.name}
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
+                        {agency.description}
+                      </p>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Selected Pin Detail Sidebar Panel */}
+        {/* Right: Selected Hotspot Details & Live Real-Time Telemetry */}
         <div className="lg:col-span-4 bg-white p-5 flex flex-col justify-between space-y-4">
-          {selectedPin ? (
-            <div className="space-y-4">
-              {/* Selected Pin Image Thumbnail */}
-              {selectedPin.imageUrl && (
-                <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-2xs bg-slate-100">
-                  <img
-                    src={selectedPin.imageUrl}
-                    alt={selectedPin.titleTh}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-                  <span className="absolute bottom-2 left-2 text-[10px] text-white bg-slate-900/70 px-2 py-0.5 rounded backdrop-blur-xs font-medium">
-                    {selectedPin.location}
+          <div className="space-y-4">
+            {/* Case Thumbnail */}
+            {selectedPin.imageUrl && (
+              <div className="relative aspect-video rounded-2xl overflow-hidden shadow-xs bg-slate-100">
+                <img
+                  src={selectedPin.imageUrl}
+                  alt={selectedPin.titleTh}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent" />
+                <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold shadow-xs">
+                  <span>กรณีที่ {selectedCaseNumber}</span>
+                </div>
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[11px] text-white font-semibold">
+                  <span className="truncate">{selectedPin.location}</span>
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-900/70 font-mono text-[10px] shrink-0">
+                    {selectedPin.coordinates.lat.toFixed(2)}°, {selectedPin.coordinates.lng.toFixed(2)}°
                   </span>
+                </div>
+              </div>
+            )}
+
+            {/* Case Header */}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800">
+                  {selectedPin.typeLabelTh}
+                </span>
+                <span className="text-[11px] text-slate-500 font-medium">
+                  {selectedPin.period}
+                </span>
+              </div>
+              <h4 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                {selectedPin.titleTh}
+              </h4>
+              <p className="text-xs text-slate-500 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>
+                  {selectedPin.location}, {selectedPin.country}
+                </span>
+              </p>
+            </div>
+
+            {/* Real-Time Current Air Quality at Coordinates vs Historical Peak */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 to-emerald-50/50 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                  <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>ค่าอากาศปัจจุบัน ณ พิกัดนี้</span>
+                </span>
+                <span className="text-[10px] text-slate-500 font-medium">
+                  Open-Meteo CAMS
+                </span>
+              </div>
+
+              {aqiLoading ? (
+                <div className="text-xs text-slate-500 py-2 flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  <span>กำลังดึงข้อมูลคุณภาพอากาศล่าสุด...</span>
+                </div>
+              ) : aqiError || !liveAqi ? (
+                <div className="text-[11px] text-slate-500">
+                  ไม่สามารถดึงค่าอากาศล่าสุดชั่วคราว สามารถตรวจสอบได้จากลิงก์หน่วยงานด้านซ้าย
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-white rounded-xl p-2 shadow-2xs">
+                      <div className="text-[10px] text-slate-500 font-semibold">PM2.5</div>
+                      <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                        {liveAqi.pm2_5 !== null ? liveAqi.pm2_5.toFixed(1) : '-'}
+                      </div>
+                      <div className="text-[9px] text-slate-400">µg/m³</div>
+                    </div>
+                    <div className="bg-white rounded-xl p-2 shadow-2xs">
+                      <div className="text-[10px] text-slate-500 font-semibold">US AQI</div>
+                      <div className="text-sm font-extrabold text-emerald-700 tabular-nums">
+                        {liveAqi.us_aqi ?? '-'}
+                      </div>
+                      <div className="text-[9px] text-slate-400">ดัชนี</div>
+                    </div>
+                    <div className="bg-white rounded-xl p-2 shadow-2xs">
+                      <div className="text-[10px] text-slate-500 font-semibold">SO₂ / NO₂</div>
+                      <div className="text-xs font-extrabold text-slate-800 tabular-nums mt-0.5">
+                        {liveAqi.sulphur_dioxide !== null
+                          ? liveAqi.sulphur_dioxide.toFixed(1)
+                          : '-'}{' '}
+                        /{' '}
+                        {liveAqi.nitrogen_dioxide !== null
+                          ? liveAqi.nitrogen_dioxide.toFixed(1)
+                          : '-'}
+                      </div>
+                      <div className="text-[9px] text-slate-400">µg/m³</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className={`px-2 py-0.5 rounded-lg font-bold ${aqiBadge.bg}`}>
+                      สถานะปัจจุบัน: {aqiBadge.text}
+                    </span>
+                  </div>
                 </div>
               )}
 
-              <div>
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    {selectedPin.typeLabelTh}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    {selectedPin.period}
-                  </span>
-                </div>
-                <h4 className="text-lg font-extrabold text-slate-900 leading-tight">
-                  {selectedPin.titleTh}
-                </h4>
-                <p className="text-xs text-slate-500">
-                  {selectedPin.location}, {selectedPin.country}
-                </p>
-              </div>
-
-              {/* Geography highlight badge */}
-              <div className="bg-sky-50/70 p-4 rounded-2xl border border-sky-100 space-y-2">
-                <span className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-                  <Mountain className="w-3.5 h-3.5 text-sky-600" />
-                  ปัจจัยภูมิประเทศและอุตุนิยมวิทยา
-                </span>
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  {selectedPin.geographyFactors.topography}
-                </p>
-                <div className="pt-1 text-[11px] text-sky-800 font-mono">
-                  {selectedPin.geographyFactors.meteorology}
-                </div>
-              </div>
-
-              {/* Critical prompt snippet */}
-              <div className="bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-100">
-                <span className="text-[11px] font-bold text-emerald-900 block mb-1">
-                  คำถามชวนคิดวิพากษ์:
-                </span>
-                <p className="text-xs text-slate-700 italic line-clamp-3">
-                  "{selectedPin.criticalQuestions[0]}"
-                </p>
-              </div>
-
-              <div className="text-xs text-slate-500">
-                <span className="text-slate-700 font-semibold">ระดับมลพิษสูงสุด: </span>
-                <span className="text-rose-700 font-medium">{selectedPin.peakAQIorLevel}</span>
+              <div className="pt-2 border-t border-slate-200/70 text-xs">
+                <span className="font-bold text-slate-700">เปรียบเทียบระดับช่วงวิกฤต: </span>
+                <span className="text-rose-700 font-semibold">{selectedPin.peakAQIorLevel}</span>
               </div>
             </div>
-          ) : (
-            <div className="text-center py-12 text-slate-400">
-              <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50 text-slate-400" />
-              <p className="text-xs">เลือกหมุดบนแผนที่เพื่อดูรายละเอียด</p>
-            </div>
-          )}
 
-          {selectedPin && (
-            <button
-              onClick={() => onSelectCaseStudy(selectedPin)}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-700 hover:to-sky-700 text-white font-semibold text-xs shadow-sm transition-all"
-            >
-              <span>อ่านกรณีศึกษาแบบเจาะลึก & คำถามวิพากษ์</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-          )}
+            {/* Geography Factors Highlight */}
+            <div className="bg-sky-50/65 p-4 rounded-2xl space-y-2">
+              <span className="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">
+                <Mountain className="w-4 h-4 text-sky-600" />
+                <span>ลักษณะภูมิประเทศและอุตุนิยมวิทยาจริง</span>
+              </span>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {selectedPin.geographyFactors.topography}
+              </p>
+              <p className="text-[11px] text-sky-800 leading-relaxed font-medium">
+                {selectedPin.geographyFactors.meteorology}
+              </p>
+            </div>
+
+            {/* Critical Question Preview */}
+            <div className="bg-emerald-50/65 p-3.5 rounded-2xl space-y-1">
+              <span className="text-[11px] font-extrabold text-emerald-900 block">
+                ประเด็นชวนคิดวิพากษ์:
+              </span>
+              <p className="text-xs text-slate-700 line-clamp-3 leading-relaxed">
+                “{selectedPin.criticalQuestions[0]}”
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectCaseStudy(selectedPin)}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+          >
+            <span>เปิดอ่านกรณีศึกษา วิดีโอ & แหล่งวิชาการ</span>
+            <ExternalLink className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>

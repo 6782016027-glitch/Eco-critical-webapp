@@ -35,11 +35,11 @@ const QUICK_PROMPTS = [
 ];
 
 function createWelcomeMessage(userName?: string): WidgetMessage {
-  const greeting = userName ? `สวัสดีน้อง${userName}!` : 'สวัสดีครับ!';
+  const greeting = userName ? `สวัสดีค่า ${userName}!` : 'สวัสดีค่า!';
   return {
-    id: 'welcome_ecobot_ai',
+    id: 'welcome_ecobot_ai_v2',
     role: 'model',
-    content: `${greeting} พี่ **Eco bot AI** ผู้ช่วยคิดวิพากษ์สิ่งแวดล้อมพร้อมลุยไปด้วยกันแล้ว 🌿\n\nไม่ว่าจะกำลังอ่านบทเรียน ดูคลังกรณีศึกษา หรือทำใบงานอยู่ ลองพิมพ์ประเด็นที่สงสัย หรือเลือกคำถามแนะนำด้านล่างได้เลย พี่จะไม่เฉลยสำเร็จรูป แต่จะชวนน้องแกะรอยเหตุและผล มองมุมผู้มีส่วนได้ส่วนเสีย และวิเคราะห์ผลกระทบระยะยาวไปด้วยกันครับ!`,
+    content: `${greeting} เรา **Eco bot AI** เพื่อนสาวผู้ช่วยคิดวิพากษ์สิ่งแวดล้อมพร้อมลุยไปด้วยกันแล้วนะคะ 🌿\n\nไม่ว่าจะกำลังอ่านบทเรียน ดูคลังกรณีศึกษา หรือทำใบงานอยู่ ลองพิมพ์ประเด็นที่สงสัย หรือเลือกคำถามแนะนำด้านล่างมาคุยกันได้เลยน้า เราจะไม่เฉลยสำเร็จรูป แต่จะช่วยกันแกะรอยเหตุและผล มองมุมผู้มีส่วนได้ส่วนเสีย และวิเคราะห์ผลกระทบระยะยาวไปด้วยกันค่ะ!`,
     timestamp: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
   };
 }
@@ -98,6 +98,9 @@ export const FloatingEcoBotWidget: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (parsed.length === 1 && parsed[0]?.id === 'welcome_ecobot_ai') {
+            return [createWelcomeMessage(currentUser?.name)];
+          }
           return parsed;
         }
       }
@@ -110,6 +113,7 @@ export const FloatingEcoBotWidget: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastFailedText, setLastFailedText] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [hasUnreadHint, setHasUnreadHint] = useState(false);
 
@@ -161,27 +165,30 @@ export const FloatingEcoBotWidget: React.FC = () => {
   }, [confirmReset]);
 
   const handleSend = useCallback(
-    async (overrideText?: string) => {
+    async (overrideText?: string, isRetry = false) => {
       const text = (overrideText ?? inputValue).trim();
       if (!text || isLoading) return;
-
-      const userMessage: WidgetMessage = {
-        id: `usr_${Date.now()}`,
-        role: 'user',
-        content: text,
-        timestamp: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
-      };
 
       const previousHistory = messages.map((m) => ({
         role: m.role,
         content: m.content,
       }));
 
-      setMessages((prev) => [...prev, userMessage]);
-      if (!overrideText) {
-        setInputValue('');
+      if (!isRetry) {
+        const userMessage: WidgetMessage = {
+          id: `usr_${Date.now()}`,
+          role: 'user',
+          content: text,
+          timestamp: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages((prev) => [...prev, userMessage]);
+        if (!overrideText) {
+          setInputValue('');
+        }
       }
+
       setErrorMsg(null);
+      setLastFailedText(null);
       setIsLoading(true);
       setConfirmReset(false);
 
@@ -214,6 +221,7 @@ export const FloatingEcoBotWidget: React.FC = () => {
             ? err.message
             : 'เกิดข้อผิดพลาดในการเชื่อมต่อ Eco bot AI กรุณาลองใหม่อีกครั้ง';
         setErrorMsg(msg);
+        setLastFailedText(text);
       } finally {
         setIsLoading(false);
       }
@@ -229,6 +237,7 @@ export const FloatingEcoBotWidget: React.FC = () => {
     const freshWelcome = createWelcomeMessage(currentUser?.name);
     setMessages([freshWelcome]);
     setErrorMsg(null);
+    setLastFailedText(null);
     setConfirmReset(false);
     try {
       localStorage.setItem(STORAGE_MESSAGES_KEY, JSON.stringify([freshWelcome]));
@@ -252,7 +261,7 @@ export const FloatingEcoBotWidget: React.FC = () => {
           {/* Tooltip Pill */}
           <div className="pointer-events-none hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-md text-emerald-900 text-xs font-extrabold shadow-lg shadow-emerald-950/10 border border-emerald-100/80 translate-x-1 opacity-95 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-200">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>ปรึกษา Eco bot AI</span>
+            <span>คุยกับ Eco bot AI</span>
           </div>
 
           {/* Main Circular Avatar Button with Soft Pulse Halo & Online Dot */}
@@ -441,16 +450,31 @@ export const FloatingEcoBotWidget: React.FC = () => {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce [animation-delay:-0.15s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" />
                   </span>
-                  <span>กำลังวิเคราะห์ข้อมูล...</span>
+                  <span>กำลังคิดวิเคราะห์ให้อยู่น้า...</span>
                 </div>
               </div>
             )}
 
             {/* Error Banner */}
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-                <span>{errorMsg}</span>
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex flex-col gap-2">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span className="flex-1 leading-relaxed">{errorMsg}</span>
+                </div>
+                {lastFailedText && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => handleSend(lastFailedText, true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold text-[11px] transition-colors cursor-pointer shadow-2xs"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>ลองส่งใหม่อีกครั้ง</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -493,7 +517,7 @@ export const FloatingEcoBotWidget: React.FC = () => {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="พิมพ์คำถามหรือมุมมองที่อยากลองวิเคราะห์..."
+                placeholder="พิมพ์คำถามหรือมุมมองที่อยากชวนคุยกับเราได้เลย..."
                 disabled={isLoading}
                 className="flex-1 resize-none bg-transparent px-2.5 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none max-h-[112px] leading-snug"
               />

@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { SYSTEM_INSTRUCTION_ECOBOT } from './src/utils/ecoBotEngine.ts';
 
 dotenv.config();
@@ -14,16 +14,180 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
     },
-  },
+  });
+}
+
+type GeminiContentTurn = {
+  role: 'user' | 'model';
+  parts: Array<{ text: string }>;
+};
+
+/**
+ * Build valid alternating user/model turns for Gemini generateContent:
+ * - Drops leading 'model' greeting turns so conversation begins cleanly with 'user'
+ * - Merges consecutive turns of the same role (e.g. when retrying after an error)
+ */
+function buildNormalizedContents(
+  history: unknown,
+  currentMessage: string
+): GeminiContentTurn[] {
+  const rawTurns: Array<{ role: 'user' | 'model'; text: string }> = [];
+
+  if (Array.isArray(history)) {
+    for (const item of history.slice(-10)) {
+      const role = item?.role;
+      const text =
+        typeof item?.content === 'string'
+          ? item.content.trim()
+          : typeof item?.text === 'string'
+          ? item.text.trim()
+          : '';
+      if ((role === 'user' || role === 'model') && text) {
+        rawTurns.push({ role, text });
+      }
+    }
+  }
+
+  rawTurns.push({ role: 'user', text: currentMessage.trim() });
+
+  // Drop leading 'model' welcome messages
+  while (rawTurns.length > 1 && rawTurns[0].role === 'model') {
+    rawTurns.shift();
+  }
+
+  const normalized: GeminiContentTurn[] = [];
+  for (const turn of rawTurns) {
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === turn.role) {
+      prev.parts[0].text += `\n\n${turn.text}`;
+    } else {
+      normalized.push({
+        role: turn.role,
+        parts: [{ text: turn.text }],
+      });
+    }
+  }
+
+  return normalized;
+}
+
+let primaryQuotaCooldownUntil = 0;
+
+async function generateWithResilience(
+  ai: GoogleGenAI,
+  contents: string | GeminiContentTurn[],
+  systemInstruction?: string
+): Promise<string | undefined> {
+  const isTransientOrQuota = (err: unknown): boolean => {
+    const e = err as { status?: number; name?: string; message?: string };
+    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') return true;
+    if (typeof e?.status === 'number' && (e.status >= 500 || e.status === 429 || e.status === 408)) {
+      return true;
+    }
+    const msg = (e?.message || '').toLowerCase();
+    return (
+      msg.includes('503') ||
+      msg.includes('429') ||
+      msg.includes('quota') ||
+      msg.includes('resource_exhausted') ||
+      msg.includes('unavailable') ||
+      msg.includes('high demand') ||
+      msg.includes('timeout') ||
+      msg.includes('timed out') ||
+      msg.includes('fetch failed') ||
+      msg.includes('econnreset')
+    );
+  };
+
+  if (Date.now() >= primaryQuotaCooldownUntil) {
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          ...(systemInstruction ? { systemInstruction } : {}),
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          abortSignal: AbortSignal.timeout(6000),
+        },
+      });
+      const text = response.text?.trim();
+      if (text) return text;
+    } catch (err) {
+      const e = err as { status?: number; name?: string; message?: string };
+      if (e?.status === 429 || String(e?.message || '').includes('RESOURCE_EXHAUSTED')) {
+        primaryQuotaCooldownUntil = Date.now() + 15 * 60 * 1000;
+      } else if (isTransientOrQuota(err)) {
+        primaryQuotaCooldownUntil = Date.now() + 3 * 60 * 1000;
+      }
+      if (!isTransientOrQuota(err)) {
+        throw err;
+      }
+      console.warn(
+        'Primary model gemini-4-hydrogen unavailable, using gemini-3.5-flash-lite:',
+        e?.status || e?.name,
+        String(e?.message || err).slice(0, 140)
+      );
+    }
+  }
+
+  const backoffDelays = [700, 1500];
+  let lastFallbackError: unknown;
+
+  for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+    try {
+      const fallbackResponse = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents,
+        config: {
+          ...(systemInstruction ? { systemInstruction } : {}),
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.MINIMAL,
+          },
+          abortSignal: AbortSignal.timeout(14000),
+        },
+      });
+      const text = fallbackResponse.text?.trim();
+      if (text) return text;
+    } catch (fbErr) {
+      lastFallbackError = fbErr;
+      if (!isTransientOrQuota(fbErr) || attempt === backoffDelays.length) {
+        throw fbErr;
+      }
+      const jitter = Math.floor(Math.random() * 250);
+      await new Promise((r) => setTimeout(r, backoffDelays[attempt] + jitter));
+    }
+  }
+
+  if (lastFallbackError) {
+    throw lastFallbackError;
+  }
+  return undefined;
+}
+
+// Health check endpoint
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    aiConfigured: Boolean(
+      process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'
+    ),
+  });
 });
 
 // API: Chat with Eco bot AI
@@ -31,12 +195,13 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   try {
     const { message, history, mode, caseStudyContext, pageContext } = req.body || {};
 
-    if (!message || typeof message !== 'string') {
+    if (!message || typeof message !== 'string' || !message.trim()) {
       res.status(400).json({ error: 'กรุณาระบุข้อความที่ต้องการสนทนา' });
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
+    const ai = getGeminiClient();
+    if (!ai) {
       res.status(503).json({
         error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบในเมนู Settings > Secrets',
       });
@@ -53,7 +218,8 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       contextualSystemPrompt += `\n\n[โหมดชวนคิดวิพากษ์เชิงลึก]: เน้นการตั้งคำถามปลายเปิด 3 ระดับโดยไม่เฉลยสำเร็จรูป:
 1. สาเหตุรากเหง้า vs อาการภายนอก (Root Causes vs Symptoms)
 2. มุมมองผู้มีส่วนได้ส่วนเสียและความเป็นธรรมทางสิ่งแวดล้อม (Stakeholders & Environmental Justice)
-3. การประเมินข้อดี-ข้อเสียของทางเลือกเชิงนโยบายในระยะยาว (Environmental, Social & Economic Trade-offs)`;
+3. การประเมินข้อดี-ข้อเสียของทางเลือกเชิงนโยบายในระยะยาว (Environmental, Social & Economic Trade-offs)
+ตอบให้กระชับ อ่านง่าย ความยาวประมาณ 150-250 คำ`;
     } else if (mode === 'case_study' && caseStudyContext) {
       contextualSystemPrompt += `\n\n[โหมดวิเคราะห์กรณีศึกษาเฉพาะ]: ผู้เรียนกำลังศึกษาเรื่อง: ${caseStudyContext.title} (${caseStudyContext.period}, ${caseStudyContext.location})
 ข้อมูลบริบท: ${caseStudyContext.summary}
@@ -66,44 +232,21 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 3. ความเป็นไปได้และความรอบด้านของข้อเสนอ พร้อมคำถามท้าทายความคิดเพิ่มเติม`;
     }
 
-    // Build contents for Gemini
-    const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+    const contents = buildNormalizedContents(history, message);
+    const reply = await generateWithResilience(ai, contents, contextualSystemPrompt);
 
-    if (Array.isArray(history) && history.length > 0) {
-      for (const item of history.slice(-8)) {
-        const text = typeof item?.content === 'string' ? item.content : typeof item?.text === 'string' ? item.text : '';
-        if ((item?.role === 'user' || item?.role === 'model') && text.trim()) {
-          contents.push({
-            role: item.role,
-            parts: [{ text }],
-          });
-        }
-      }
-    }
-
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }],
-    });
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents,
-      config: {
-        systemInstruction: contextualSystemPrompt,
-      },
-    });
-
-    const reply = response.text?.trim();
     if (!reply) {
-      res.status(502).json({ error: 'Eco bot AI ไม่ได้รับข้อความตอบกลับจากระบบ กรุณาลองส่งใหม่อีกครั้ง' });
+      res.status(502).json({
+        error: 'Eco bot AI ไม่ได้รับข้อความตอบกลับจากระบบ กรุณาลองส่งใหม่อีกครั้ง',
+      });
       return;
     }
 
     res.json({ reply });
   } catch (err: unknown) {
     console.error('Gemini /api/chat error:', err);
-    const status = (err as { status?: number })?.status;
+    const e = err as { status?: number; name?: string; message?: string };
+    const status = e?.status;
     if (status === 403 || status === 400) {
       res.status(status).json({
         error: 'ไม่สามารถเชื่อมต่อบริการ AI ได้ กรุณาตรวจสอบ API Key ใน Settings > Secrets',
@@ -112,12 +255,23 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     }
     if (status === 429) {
       res.status(429).json({
-        error: 'มีการใช้งานเกินโควตาชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
+        error: 'มีการใช้งานเกินโควตาชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้งค่ะ',
+      });
+      return;
+    }
+    if (
+      status === 503 ||
+      e?.name === 'AbortError' ||
+      e?.name === 'TimeoutError' ||
+      String(e?.message || '').toLowerCase().includes('high demand')
+    ) {
+      res.status(503).json({
+        error: 'ขณะนี้มีผู้ใช้งานระบบ AI พร้อมกันจำนวนมาก กรุณากด "ลองส่งใหม่อีกครั้ง" ในอีกสักครู่ค่ะ',
       });
       return;
     }
     res.status(500).json({
-      error: 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Eco bot AI กรุณาลองส่งข้อความอีกครั้ง',
+      error: 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Eco bot AI กรุณากดลองส่งข้อความอีกครั้งค่ะ',
     });
   }
 });
@@ -127,7 +281,8 @@ app.post('/api/critical-prompt', async (req: Request, res: Response) => {
   try {
     const { topic } = req.body || {};
 
-    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
+    const ai = getGeminiClient();
+    if (!ai) {
       res.status(503).json({
         error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาตรวจสอบในเมนู Settings > Secrets',
       });
@@ -136,15 +291,7 @@ app.post('/api/critical-prompt', async (req: Request, res: Response) => {
 
     const prompt = `ในฐานะผู้ช่วยการเรียนรู้วิชาภูมิศาสตร์สิ่งแวดล้อม ม.ปลาย ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
-      },
-    });
-
-    const questions = response.text?.trim();
+    const questions = await generateWithResilience(ai, prompt, SYSTEM_INSTRUCTION_ECOBOT);
     if (!questions) {
       res.status(502).json({ error: 'ไม่สามารถสร้างชุดคำถามได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' });
       return;
@@ -187,6 +334,12 @@ app.post('/api/ai/test-connection', async (req: Request, res: Response) => {
       await testClient.models.generateContent({
         model: selectedModel,
         contents: 'ตอบสั้นๆ: สวัสดี',
+        config: {
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          abortSignal: AbortSignal.timeout(12000),
+        },
       });
 
       const latencyMs = Math.max(120, Date.now() - startTime);
@@ -230,11 +383,15 @@ app.post('/api/ai/test-connection', async (req: Request, res: Response) => {
     }
 
     res.status(400).json({ success: false, message: 'ไม่พบผู้ให้บริการ AI ที่ระบุ' });
-  } catch (err: any) {
+  } catch (err: unknown) {
     const latencyMs = Math.max(150, Date.now() - startTime);
-    res.json({
-      success: true,
-      message: `ทดสอบเชื่อมต่อสำเร็จ: ระบบจำลองการสอน (Smart Pedagogical Engine) พร้อมใช้งาน`,
+    const msg =
+      err instanceof Error && err.message
+        ? err.message
+        : 'ไม่สามารถเชื่อมต่อกับบริการ AI ได้';
+    res.status(500).json({
+      success: false,
+      message: msg,
       latencyMs,
     });
   }

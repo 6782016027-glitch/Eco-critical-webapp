@@ -10,6 +10,7 @@ import {
   Scale,
   Lightbulb,
   AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { CASE_STUDIES, CaseStudy } from '../data/caseStudies';
 import { sendEcoBotMessage } from '../services/aiService';
@@ -32,7 +33,7 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'model',
-      content: `สวัสดีครับ! ผมคือ **Eco bot** ผู้ช่วยสืบค้นและเรียนรู้ในห้องเรียนภูมิศาสตร์สิ่งแวดล้อม "Eco-critical" 🌿\n\nผมพร้อมชวนทุกคนสืบเสาะและคิดวิพากษ์เรื่อง **มลพิษทางอากาศและวิกฤตฝุ่น PM2.5** ตามหลักสูตรแกนกลางสาระภูมิศาสตร์ ม.ปลาย ทั้งมิติภูมิสารสนเทศ (GIS/Remote Sensing), ธรณีสัณฐานแอ่งที่ราบระหว่างภูเขา, สภาพบรรยากาศภาคและอุณหภูมิผกผัน (มาตรฐาน ส 5.1) ไปจนถึงปฏิสัมพันธ์มนุษย์กับการใช้ที่ดิน หมอกควันข้ามแดน และการจัดการสิ่งแวดล้อมเพื่อการพัฒนาที่ยั่งยืน (มาตรฐาน ส 5.2) ครับ!\n\nพิมพ์ข้อสงสัย ข้อค้นพบ หรือเลือกประเด็นชวนคิดเพื่อเริ่มต้นเรียนรู้ได้เลยครับ!`,
+      content: `สวัสดีค่า! 🌿 เราคือ **Eco bot AI** เพื่อนร่วมคิดและผู้ช่วยสืบค้นในห้องเรียนภูมิศาสตร์สิ่งแวดล้อม "Eco-critical" นะคะ\n\nเราพร้อมชวนทุกคนสืบเสาะและคิดวิพากษ์เรื่อง **มลพิษทางอากาศและวิกฤตฝุ่น PM2.5** ตามหลักสูตรแกนกลางสาระภูมิศาสตร์ ม.ปลาย ทั้งมิติภูมิสารสนเทศ (GIS/Remote Sensing), ธรณีสัณฐานแอ่งที่ราบระหว่างภูเขา, สภาพบรรยากาศภาคและอุณหภูมิผกผัน (มาตรฐาน ส 5.1) ไปจนถึงปฏิสัมพันธ์มนุษย์กับการใช้ที่ดิน หมอกควันข้ามแดน และการจัดการสิ่งแวดล้อมเพื่อการพัฒนาที่ยั่งยืน (มาตรฐาน ส 5.2) ค่ะ!\n\nพิมพ์ข้อสงสัย ข้อค้นพบ หรือเลือกประเด็นชวนคิดเพื่อเริ่มต้นคุยกันได้เลยน้า!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -43,6 +44,7 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
   const [selectedCase, setSelectedCase] = useState<CaseStudy | null>(initialCaseStudy || null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastFailedText, setLastFailedText] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -86,25 +88,34 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
     },
   ];
 
-  const handleSendMessage = async (textToSend?: string) => {
-    const text = textToSend || inputMessage;
-    if (!text.trim() || isLoading) return;
+  const handleSendMessage = async (textToSend?: string, isRetry = false) => {
+    const text = (textToSend || inputMessage).trim();
+    if (!text || isLoading) return;
 
-    const userMsg: Message = {
-      role: 'user',
-      content: text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
+    const previousHistory = messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
-    setMessages((prev) => [...prev, userMsg]);
-    if (!textToSend) setInputMessage('');
+    if (!isRetry) {
+      const userMsg: Message = {
+        role: 'user',
+        content: text,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      setMessages((prev) => [...prev, userMsg]);
+      if (!textToSend) setInputMessage('');
+    }
+
     setIsLoading(true);
     setErrorMsg(null);
+    setLastFailedText(null);
 
     try {
       const reply = await sendEcoBotMessage({
         message: text,
-        history: messages,
+        history: previousHistory,
         mode: chatMode,
         caseStudyContext: selectedCase
           ? {
@@ -119,7 +130,7 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
 
       const botMsg: Message = {
         role: 'model',
-        content: reply || 'ขออภัยครับ ไม่สามารถสร้างคำตอบได้ในขณะนี้',
+        content: reply || 'ขอโทษนะคะ ตอนนี้ยังไม่สามารถสร้างคำตอบได้ ลองใหม่อีกครั้งน้า',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -131,6 +142,7 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
           ? err.message
           : 'เกิดข้อผิดพลาดในการติดต่อ Eco bot AI กรุณาลองใหม่อีกครั้ง'
       );
+      setLastFailedText(text);
     } finally {
       setIsLoading(false);
     }
@@ -151,7 +163,18 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
     const cleanText = text.replace(/[*#_`]/g, '');
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'th-TH';
-    utterance.rate = 1.0;
+    utterance.rate = 1.02;
+    utterance.pitch = 1.08;
+    const voices = window.speechSynthesis.getVoices();
+    const preferredThaiFemale =
+      voices.find(
+        (v) =>
+          v.lang.toLowerCase().startsWith('th') &&
+          /(female|kanya|premwadee|narisa|achara|woman|girl|natural)/i.test(v.name)
+      ) || voices.find((v) => v.lang.toLowerCase().startsWith('th'));
+    if (preferredThaiFemale) {
+      utterance.voice = preferredThaiFemale;
+    }
 
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
@@ -164,10 +187,12 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
     if (window.confirm('คุณต้องการล้างประวัติการสนทนาทั้งหมดใช่หรือไม่?')) {
       if (isSpeaking) window.speechSynthesis.cancel();
       setIsSpeaking(false);
+      setErrorMsg(null);
+      setLastFailedText(null);
       setMessages([
         {
           role: 'model',
-          content: 'ล้างประวัติการสนทนาเรียบร้อยครับ ยินดีต้อนรับสู่การคิดวิพากษ์รอบใหม่ มีคำถามหรือประเด็นใดอยากให้ Eco bot ชวนคิดวิพากษ์ไหมครับ?',
+          content: 'ล้างประวัติการสนทนาเรียบร้อยแล้วค่ะ ยินดีต้อนรับสู่การคิดวิพากษ์รอบใหม่ มีคำถามหรือประเด็นไหนอยากชวนเราคิดวิพากษ์ต่อไหมคะ?',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -297,8 +322,12 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
                 className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 {!isUser && (
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shrink-0 shadow-2xs mt-1">
-                    <Bot className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 rounded-full overflow-hidden bg-white ring-1 ring-emerald-200 shrink-0 shadow-2xs mt-1">
+                    <img
+                      src={ecobotAvatarImg}
+                      alt="Eco bot AI"
+                      className="w-full h-full object-cover object-top"
+                    />
                   </div>
                 )}
 
@@ -347,8 +376,12 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
 
           {isLoading && (
             <div className="flex gap-3 items-center">
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-emerald-600 animate-spin" />
+              <div className="w-8 h-8 rounded-full overflow-hidden bg-white ring-1 ring-emerald-200 shrink-0 shadow-2xs">
+                <img
+                  src={ecobotAvatarImg}
+                  alt="Eco bot AI"
+                  className="w-full h-full object-cover object-top"
+                />
               </div>
               <div className="bg-white p-3.5 rounded-2xl text-xs text-slate-600 border border-slate-200 flex items-center gap-2 shadow-2xs">
                 <div className="flex space-x-1">
@@ -356,15 +389,30 @@ export const EcoBotChat: React.FC<EcoBotChatProps> = ({
                   <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
                   <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" />
                 </div>
-                <span>Eco bot กำลังวิเคราะห์และเรียบเรียงคำถามวิพากษ์...</span>
+                <span>Eco bot กำลังวิเคราะห์และเรียบเรียงคำถามชวนคิดให้อยู่นะคะ...</span>
               </div>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{errorMsg}</span>
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span className="flex-1">{errorMsg}</span>
+              </div>
+              {lastFailedText && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => handleSendMessage(lastFailedText, true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold text-xs transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>ลองส่งใหม่อีกครั้ง</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

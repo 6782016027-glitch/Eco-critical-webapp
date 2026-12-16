@@ -17,56 +17,93 @@ export interface ChatRequestOptions {
   } | null;
 }
 
+async function postJsonWithRetry(
+  url: string,
+  payload: unknown,
+  timeoutMs = 45000
+): Promise<{ res: Response; data: any }> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    let res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 900));
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    const data = contentType.includes('application/json')
+      ? await res.json().catch(() => null)
+      : null;
+
+    return { res, data };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 /**
  * Send chat message to server-side Eco bot AI endpoint (`/api/chat`).
  */
 export async function sendEcoBotMessage(options: ChatRequestOptions): Promise<string> {
-  const res = await fetch('/api/chat', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(options),
-  });
+  try {
+    const { res, data } = await postJsonWithRetry('/api/chat', options, 45000);
 
-  const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(
+        (data && typeof data.error === 'string' && data.error) ||
+          `ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ AI ได้ในขณะนี้ (รหัส ${res.status}) กรุณาลองใหม่อีกครั้งค่ะ`
+      );
+    }
 
-  if (!res.ok) {
-    throw new Error(
-      (data && typeof data.error === 'string' && data.error) ||
-        'เกิดข้อผิดพลาดในการเชื่อมต่อ Eco bot AI กรุณาลองใหม่อีกครั้ง'
-    );
+    if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
+      throw new Error('ไม่ได้รับข้อความตอบกลับจาก Eco bot AI กรุณาลองใหม่อีกครั้งค่ะ');
+    }
+
+    return data.reply;
+  } catch (err: unknown) {
+    if ((err as Error)?.name === 'AbortError') {
+      throw new Error('การเชื่อมต่อใช้เวลานานเกินกำหนด กรุณากด "ลองส่งใหม่อีกครั้ง" นะคะ');
+    }
+    throw err;
   }
-
-  if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
-    throw new Error('ไม่ได้รับข้อความตอบกลับจาก Eco bot AI กรุณาลองใหม่อีกครั้ง');
-  }
-
-  return data.reply;
 }
 
 /**
  * Generate critical thinking prompts for a topic via `/api/critical-prompt`.
  */
 export async function getCriticalThinkingPrompts(topic: string): Promise<string> {
-  const res = await fetch('/api/critical-prompt', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic }),
-  });
+  try {
+    const { res, data } = await postJsonWithRetry('/api/critical-prompt', { topic }, 45000);
 
-  const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(
+        (data && typeof data.error === 'string' && data.error) ||
+          `ไม่สามารถสร้างชุดคำถามชวนคิดได้ในขณะนี้ (รหัส ${res.status})`
+      );
+    }
 
-  if (!res.ok) {
-    throw new Error(
-      (data && typeof data.error === 'string' && data.error) ||
-        'ไม่สามารถสร้างชุดคำถามชวนคิดได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
-    );
+    if (!data || typeof data.questions !== 'string') {
+      throw new Error('ไม่ได้รับชุดคำถามจากระบบ กรุณาลองใหม่อีกครั้งค่ะ');
+    }
+
+    return data.questions;
+  } catch (err: unknown) {
+    if ((err as Error)?.name === 'AbortError') {
+      throw new Error('การเชื่อมต่อใช้เวลานานเกินกำหนด กรุณาลองใหม่อีกครั้งค่ะ');
+    }
+    throw err;
   }
-
-  if (!data || typeof data.questions !== 'string') {
-    throw new Error('ไม่ได้รับชุดคำถามจากระบบ กรุณาลองใหม่อีกครั้ง');
-  }
-
-  return data.questions;
 }

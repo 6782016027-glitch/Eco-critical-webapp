@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { SYSTEM_INSTRUCTION_ECOBOT } from '../src/utils/ecoBotEngine';
 
 export const config = {
@@ -31,7 +31,7 @@ export default async function handler(req: any, res: any) {
 
   try {
     const { topic } = req.body || {};
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
       res.status(503).json({
@@ -51,15 +51,44 @@ export default async function handler(req: any, res: any) {
 
     const prompt = `ในฐานะผู้ช่วยการเรียนรู้วิชาภูมิศาสตร์สิ่งแวดล้อม ม.ปลาย ช่วยสร้าง "ชุดคำถามชวนคิดวิพากษ์ (Critical Thinking Prompts)" จำนวน 3 ข้อ สำหรับหัวข้อ: "${topic || 'มลพิษทางอากาศและฝุ่น PM2.5'}"`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
-      },
-    });
+    let questions: string | undefined;
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          abortSignal: AbortSignal.timeout(6000),
+        },
+      });
+      questions = response.text?.trim();
+    } catch {
+      const backoffDelays = [700, 1500];
+      for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+        try {
+          const fallbackResponse = await ai.models.generateContent({
+            model: 'gemini-3.5-flash-lite',
+            contents: prompt,
+            config: {
+              systemInstruction: SYSTEM_INSTRUCTION_ECOBOT,
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.MINIMAL,
+              },
+              abortSignal: AbortSignal.timeout(14000),
+            },
+          });
+          questions = fallbackResponse.text?.trim();
+          if (questions) break;
+        } catch (fbErr) {
+          if (attempt === backoffDelays.length) throw fbErr;
+          await new Promise((r) => setTimeout(r, backoffDelays[attempt]));
+        }
+      }
+    }
 
-    const questions = response.text?.trim();
     if (!questions) {
       res.status(502).json({ error: 'ไม่สามารถสร้างชุดคำถามได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' });
       return;

@@ -231,7 +231,9 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCases.map((caseStudy) => (
+            {filteredCases.map((caseStudy) => {
+              const caseOrder = CASE_STUDIES.findIndex((c) => c.id === caseStudy.id) + 1;
+              return (
               <article
                 key={caseStudy.id}
                 onClick={() => onSelectCaseStudy(caseStudy)}
@@ -248,8 +250,11 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
 
-                    {/* Status Badge */}
-                    <div className="absolute top-3 left-3">
+                    {/* Case Number & Status Badges */}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-emerald-600/95 text-white backdrop-blur-md shadow-xs tabular-nums">
+                        กรณีที่ {caseOrder}
+                      </span>
                       <span
                         className={`inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold backdrop-blur-md shadow-xs ${
                           caseStudy.isOngoing
@@ -340,7 +345,8 @@ export const CaseStudiesSection: React.FC<CaseStudiesSectionProps> = ({
                   </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
